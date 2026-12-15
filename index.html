@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Che Formaggio Sei? — Caseus Match</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fraunces (serif caldo) & Plus Jakarta Sans (sans-serif moderno) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Fraunces"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FFFDF7',
+                            100: '#FDF8EC',
+                            200: '#F9EED4',
+                        },
+                        butter: {
+                            300: '#FDE047',
+                            400: '#FACC15',
+                            500: '#EAB308',
+                        },
+                        terracotta: {
+                            600: '#C25236',
+                            700: '#9E3E26',
+                            800: '#7D2F1C',
+                        },
+                        sage: {
+                            100: '#E8F0EA',
+                            600: '#4F775A',
+                            700: '#3D6147',
+                        },
+                        gorgonzola: {
+                            700: '#274073',
+                            800: '#1E325C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDF8EC;
+            background-image:
+                radial-gradient(at 10% 10%, rgba(250, 204, 21, 0.14) 0px, transparent 50%),
+                radial-gradient(at 90% 15%, rgba(194, 82, 54, 0.10) 0px, transparent 50%),
+                radial-gradient(at 50% 90%, rgba(79, 119, 90, 0.10) 0px, transparent 50%);
+            min-height: 100vh;
+            color: #292524;
+            overflow-x: hidden;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Scrollbar discreta per elenchi */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #FDF8EC;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #D6D3D1;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #A8A29E;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-butter-300 selection:text-stone-900 flex flex-col min-h-screen">
+
+    <!-- ======================================================================
+         NAVBAR SUPERIORE
+         ====================================================================== -->
+    <header class="sticky top-0 z-30 bg-cream-50/90 backdrop-blur-md border-b border-amber-200/80 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                <span class="text-2xl sm:text-3xl transform group-hover:rotate-12 transition-transform">🧀</span>
+                <div>
+                    <h1 class="font-serif font-extrabold text-lg sm:text-xl text-terracotta-800 leading-none">Caseus Match</h1>
+                    <p class="text-[11px] font-semibold text-stone-500 hidden sm:block">Che Formaggio Sei?</p>
+                </div>
+            </button>
+
+            <nav class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="navigateTo('home')" id="nav-home"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-amber-100">
+                    Home
+                </button>
+                <button onclick="startQuiz()" id="nav-quiz"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-amber-100">
+                    Quiz
+                </button>
+                <button onclick="openPolaroidStudio()" id="nav-polaroid"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-butter-400/90 hover:bg-butter-400 text-stone-950 shadow-sm">
+                    📸 Polaroid
+                </button>
+                <button onclick="navigateTo('database')" id="nav-database"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-amber-100">
+                    Atlante <span class="hidden sm:inline">(75)</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         CONTENITORE PRINCIPALE DINAMICO
+         ====================================================================== -->
+    <main id="app-root" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10"></main>
+
+    <!-- ======================================================================
+         FOOTER CON CREDITI DISCRETI
+         ====================================================================== -->
+    <footer class="mt-auto border-t border-amber-200/70 bg-cream-50/70 py-5 px-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+            <p class="font-medium">🧀 Caseus Match — Sommelierie Caratteriale &amp; Atlante Caseario</p>
+            <p class="text-stone-400">Un'idea di <span class="text-stone-600 font-semibold">Nicola Cavani</span> e <span class="text-stone-600 font-semibold">Diletta Tavoni</span></p>
+        </div>
+    </footer>
+
+    <!-- ======================================================================
+         MODALE DETTAGLIO FORMAGGIO
+         ====================================================================== -->
+    <div id="cheese-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm" onclick="if(event.target===this) closeCheeseModal()">
+        <div id="cheese-modal-content" class="bg-cream-50 w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scroll rounded-3xl border border-amber-200 shadow-2xl p-6 sm:p-8 relative fade-in">
+            <!-- Popolato dinamicamente -->
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         TOAST NOTIFICHE (AL POSTO DI alert())
+         ====================================================================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* ============================================================================
+           1. CONFIGURAZIONE DELLE 8 FRASI IRONICHE (VERDETTI IT / EN)
+           ============================================================================ */
+        const VERDICTS = {
+            "smells like":      { it: "sa di",              emoji: "👅", bg: "bg-butter-400",     text: "text-stone-950", hexBg: "#F59E0B", hexText: "#FFFFFF" },
+            "smells like":      { it: "puzza come",         emoji: "👃", bg: "bg-gorgonzola-800", text: "text-white",     hexBg: "#1E325C", hexText: "#FFFFFF" },
+            "melts like":     { it: "si scioglie come",   emoji: "🫠", bg: "bg-amber-500",      text: "text-white",     hexBg: "#D97706", hexText: "#FFFFFF" },
+            "ages like":      { it: "stagiona come",      emoji: "🍷", bg: "bg-terracotta-700", text: "text-white",     hexBg: "#9E3E26", hexText: "#FFFFFF" },
+            "hits like":      { it: "stende come",        emoji: "⚡", bg: "bg-rose-700",       text: "text-white",     hexBg: "#BE123C", hexText: "#FFFFFF" },
+            "vibes like":     { it: "ha le vibes di",     emoji: "✨", bg: "bg-sage-700",       text: "text-white",     hexBg: "#3D6147", hexText: "#FFFFFF" },
+            "crumbles like":  { it: "si sbriciola come",  emoji: "❄️", bg: "bg-sky-700",        text: "text-white",     hexBg: "#0369A1", hexText: "#FFFFFF" },
+            "stretches like": { it: "fila come",          emoji: "🤸", bg: "bg-teal-700",       text: "text-white",     hexBg: "#0F766E", hexText: "#FFFFFF" }
+        };
+        const VERDICT_KEYS = Object.keys(VERDICTS);
+
+        function getVerdictLabel(verdictKey, lang = state.verdictLang) {
+            const cfg = VERDICTS[verdictKey] || VERDICTS["smells like"];
+            return lang === 'it' ? cfg.it : verdictKey;
+        }
+
+        function getOriginFlag(origin) {
+            const o = String(origin || '');
+            if (o.includes('Italia')) return '🇮🇹';
+            if (o.includes('Francia')) return '🇫🇷';
+            if (o.includes('Svizzera')) return '🇨🇭';
+            if (o.includes('Spagna')) return '🇪🇸';
+            if (o.includes('Regno Unito')) return '🇬🇧';
+            if (o.includes('Paesi Bassi')) return '🇳🇱';
+            if (o.includes('Grecia') && o.includes('Cipro')) return '🇬🇷🇨🇾';
+            if (o.includes('Grecia')) return '🇬🇷';
+            if (o.includes('Cipro')) return '🇨🇾';
+            if (o.includes('Norvegia')) return '🇳🇴';
+            if (o.includes('Danimarca')) return '🇩🇰';
+            if (o.includes('Belgio')) return '🇧🇪';
+            if (o.includes('Polonia')) return '🇵🇱';
+            if (o.includes('Portogallo')) return '🇵🇹';
+            if (o.includes('USA')) return '🇺🇸';
+            if (o.includes('Messico')) return '🇲🇽';
+            if (o.includes('India')) return '🇮🇳';
+            if (o.includes('Brasile')) return '🇧🇷';
+            if (o.includes('Argentina')) return '🇦🇷';
+            if (o.includes('Libano')) return '🇱🇧';
+            if (o.includes('Giappone')) return '🇯🇵';
+            if (o.includes('Canada')) return '🇨🇦';
+            return '🌍';
+        }
+
+        function formatOrigin(origin) {
+            return `${getOriginFlag(origin)} ${origin}`;
+        }
+
+        /* ============================================================================
+           2. DATABASE DI 75 FORMAGGI REALI (ITALIA, EUROPA E MONDO)
+           Vettore 6D: [Intensità(1-5), Morbidezza(1-5), Stagionatura(1-5),
+                        Eccentricità(1-5), Dolcezza(1-5), Socievolezza(1-5)]
+           ============================================================================ */
+        const CHEESES = [
+            // --- ITALIA (30) ---
+            { id: 1, name: "Parmigiano Reggiano", origin: "Emilia-Romagna, Italia", region: "Italia", milk: "Vaccino crudo", aging: "24-36 mesi", verdict: "ages like", shape: "wedge_hard", rind: "#D97706", paste: "#FDE68A", vec: [4,1,5,1,3,5], aroma: "Burro fuso, brodo di carne, noce moscata e ananas maturo.", texture: "Granulosa, friabile, ricca di cristalli di tirosina.", taste: "Sapido, umami, persistente e armonico.", personality: "Il pilastro del gruppo: affidabile, strutturato e migliora con gli anni. Non passa mai di moda e sta bene con tutto.", pairing: "Aceto Balsamico Tradizionale e Lambrusco secco." },
+            { id: 2, name: "Gorgonzola Piccante", origin: "Lombardia / Piemonte, Italia", region: "Italia", milk: "Vaccino pastorizzato", aging: "80+ giorni", verdict: "smells like", shape: "wedge_blue", rind: "#9CA3AF", paste: "#FEF9C3", vec: [5,3,3,5,1,3], aroma: "Sottobosco, funghi, cantina umida e note ammoniacali decise.", texture: "Compatta ma fondente, con venature blu-verdi marcate.", taste: "Intenso, piccante, sapido e indimenticabile.", personality: "O lo ami o lo odi, senza mezze misure. Ha battute taglienti, carattere forte e lascia il segno in ogni stanza.", pairing: "Miele di castagno, pere mature e Barolo Chinato." },
+            { id: 3, name: "Burrata di Andria", origin: "Puglia, Italia", region: "Italia", milk: "Vaccino", aging: "Fresco (24-48h)", verdict: "melts like", shape: "fresh_ball", rind: "#F8FAFC", paste: "#FFFFFF", vec: [1,5,1,2,5,5], aroma: "Latte fresco, panna dolce e burro di malga.", texture: "Sacchetto elastico fuori, cuore cremosissimo di stracciatella dentro.", taste: "Dolcissimo, lattico, avvolgente e celestiale.", personality: "Esterno composto ma dentro si scioglie subito per chi ama. Generoso, accogliente e irresistibile a prima vista.", pairing: "Pomodorini datterini, basilico e Franciacorta Satèn." },
+            { id: 4, name: "Mozzarella di Bufala", origin: "Campania, Italia", region: "Italia", milk: "Bufala", aging: "Fresco", verdict: "stretches like", shape: "fresh_ball", rind: "#FFFFFF", paste: "#F8FAFC", vec: [2,5,1,1,4,5], aroma: "Latte di bufala, muschio leggero e fermenti vivi.", texture: "Porcellanata fuori, elastica e succosa al taglio.", taste: "Fresco, leggermente acidulo, ricco e lattiginoso.", personality: "Solare, genuino e sempre pronto a fare festa. Quando è nel suo elemento, fila d'amore e d'accordo con tutti.", pairing: "Olio EVO a crudo e Falanghina del Sannio." },
+            { id: 5, name: "Taleggio DOP", origin: "Val Taleggio, Italia", region: "Italia", milk: "Vaccino", aging: "35-50 giorni", verdict: "smells like", shape: "square_block", rind: "#EA580C", paste: "#FEF08A", vec: [4,4,2,3,3,4], aroma: "Stalla pulita, tartufo bianco, fieno bagnato.", texture: "Morbida, fondente sotto crosta, compatta al centro.", taste: "Dolce, leggermente acidulo con retrogusto aromatico.", personality: "Sembra burbero al primo approccio per via del profumo, ma appena lo conosci è di una morbidezza disarmante.", pairing: "Polenta calda e Pinot Nero dell'Oltrepò." },
+            { id: 6, name: "Pecorino Romano", origin: "Lazio / Sardegna, Italia", region: "Italia", milk: "Ovino", aging: "8-12 mesi", verdict: "hits like", shape: "wedge_hard", rind: "#E5E7EB", paste: "#FEF9C3", vec: [5,1,4,2,1,4], aroma: "Lana pulita, pepe nero, pascolo mediterraneo.", texture: "Dura, compatta, leggermente scagliosa.", taste: "Molto sapido, piccante e deciso.", personality: "Diretto, verace e senza filtri. Non addolcisce la pillola, ma dà carattere a qualsiasi serata (e a ogni carbonara).", pairing: "Fave fresche, pepe nero e Cesanese del Piglio." },
+            { id: 7, name: "Fontina Valdostana", origin: "Valle d'Aosta, Italia", region: "Italia", milk: "Vaccino crudo d'alpeggio", aging: "3 mesi", verdict: "melts like", shape: "wheel_washed", rind: "#B45309", paste: "#FDE047", vec: [3,4,2,2,4,5], aroma: "Erbe di alta montagna, nocciola tostata, burro.", texture: "Elastica, fondente, con occhiatura fine e sparsa.", taste: "Dolce, morbido, pieno e avvolgente.", personality: "Amante della montagna e dei rifugi caldi. Con il calore umano dà il meglio di sé, creando subito atmosfera.", pairing: "Pane di segale e Petit Rouge valdostano." },
+            { id: 8, name: "Provolone Valpadana Piccante", origin: "Lombardia / Veneto, Italia", region: "Italia", milk: "Vaccino", aging: "6-12 mesi", verdict: "stretches like", shape: "pear_hanging", rind: "#D97706", paste: "#FEF08A", vec: [4,2,4,3,2,4], aroma: "Caglio di capretto, spezie, burro stagionato.", texture: "Pasta filata soda, compatta e leggermente sfogliabile.", taste: "Deciso, pizzicante e ricco.", personality: "Flessibile ma con spina dorsale. Sa adattarsi alle situazioni senza mai perdere la sua verve pungente.", pairing: "Mostarda di Cremona e Barbera vivace." },
+            { id: 9, name: "Asiago Stravecchio", origin: "Veneto / Trentino, Italia", region: "Italia", milk: "Vaccino", aging: "15-24 mesi", verdict: "ages like", shape: "wedge_hard", rind: "#92400E", paste: "#FCD34D", vec: [4,1,5,2,2,3], aroma: "Frutta secca, crosta di pane, fieno alpino.", texture: "Dura, granulosa e compatta.", taste: "Complesso, sapido, lievemente piccante.", personality: "Saggio e riflessivo, ama le chiacchierate profonde davanti al camino. Non ha fretta: sa che le cose belle richiedono tempo.", pairing: "Marmellata di fichi e Amarone della Valpolicella." },
+            { id: 10, name: "Ricotta Romana", origin: "Lazio, Italia", region: "Italia", milk: "Siero ovino", aging: "Freschissimo", verdict: "smells like", shape: "creamy_pot", rind: "#E7E5E4", paste: "#FFFFFF", vec: [1,5,1,1,5,5], aroma: "Latte caldo, fiori di campo, panna leggera.", texture: "Soffice, spumosa e delicata.", taste: "Dolce, pulito, leggero e rassicurante.", personality: "Animo gentile, zero drammi e tanta dolcezza. È l'amico che ti calma nei momenti di stress.", pairing: "Miele millefiori, cannella e Moscato." },
+            { id: 11, name: "Mascarpone", origin: "Lombardia, Italia", region: "Italia", milk: "Panna vaccina", aging: "Fresco", verdict: "melts like", shape: "creamy_pot", rind: "#F5F5F4", paste: "#FFFBEB", vec: [1,5,1,1,5,5], aroma: "Crema di latte, vaniglia naturale, burro dolce.", texture: "Vellutata, densa e setosa.", taste: "Ricco, burroso, dolcissimo e coccoloso.", personality: "Un abbraccio in forma umana. Romantico, goloso e incapace di portare rancore.", pairing: "Caffè espresso, cacao amaro e Marsala." },
+            { id: 12, name: "Caciocavallo Podolico", origin: "Basilicata / Calabria, Italia", region: "Italia", milk: "Vaccino podolico", aging: "12-24 mesi", verdict: "vibes like", shape: "pear_hanging", rind: "#B45309", paste: "#FBBF24", vec: [4,2,4,4,2,3], aroma: "Macchia mediterranea, vaniglia, erbe selvatiche.", texture: "Compatta, elastica, tendente a sfogliarsi.", taste: "Complesso, aromatico, persistente e nobile.", personality: "Spirito libero e un po' selvatico. Non segue le mode, ha origini antiche e un fascino magnetico.", pairing: "Miele di sulla e Aglianico del Vulture." },
+            { id: 13, name: "Scamorza Affumicata", origin: "Campania / Molise, Italia", region: "Italia", milk: "Vaccino", aging: "15 giorni", verdict: "smells like", shape: "pear_hanging", rind: "#9A3412", paste: "#FEF3C7", vec: [3,3,2,3,3,4], aroma: "Legno di faggio, camino acceso, latte cotto.", texture: "Elastica, soda e filante al calore.", taste: "Avvolgente, sapido con note affumicate nette.", personality: "Mysterious vibes da falò in spiaggia. Ha un'aria vissuta ma in fondo è super alla mano e divertente.", pairing: "Birra ambrata artigianale o Primitivo." },
+            { id: 14, name: "Robiola di Roccaverano", origin: "Piemonte, Italia", region: "Italia", milk: "Caprino (o misto)", aging: "4-15 giorni", verdict: "crumbles like", shape: "wheel_bloomy", rind: "#F5F5F4", paste: "#FFFFFF", vec: [3,4,1,3,3,3], aroma: "Yogurt fresco, nocciola verde, capra delicata.", texture: "Cremosa, leggermente gessosa al cuore.", taste: "Acidulo, fresco, fine e stuzzicante.", personality: "Elegante ma fuori dagli schemi. Ama le piccole botteghe, i vini naturali e le conversazioni brillanti.", pairing: "Nocciole del Piemonte IGP e Arneis." },
+            { id: 15, name: "Castelmagno DOP", origin: "Piemonte, Italia", region: "Italia", milk: "Vaccino (con ovino/caprino)", aging: "5-12 mesi", verdict: "crumbles like", shape: "wedge_blue", rind: "#A16207", paste: "#FEF08A", vec: [5,2,5,4,1,2], aroma: "Erbe alpine, spezie, leggere venature erborinate naturali.", texture: "Friabile, gessosa, si sbriciola al taglio.", taste: "Complesso, sapido, persistente e aristocratico.", personality: "Raro, prezioso e leggermente selettivo. Non si apre con tutti, ma chi entra nella sua cerchia scopre un tesoro.", pairing: "Gnocchi al burro d'alpeggio e Barolo." },
+            { id: 16, name: "Puzzone di Moena", origin: "Trentino, Italia", region: "Italia", milk: "Vaccino crudo", aging: "3-6 mesi", verdict: "smells like", shape: "wheel_washed", rind: "#C2410C", paste: "#FDE047", vec: [5,3,3,5,2,4], aroma: "Crosta lavata potentissima, fieno fermentato, stalla alpina.", texture: "Morbida, elastica, leggermente occhiata.", taste: "Sorprendentemente dolce, ricco e aromatico.", personality: "Il nome mette paura, l'ingresso fa rumore, ma ha un cuore d'oro e un senso dell'umorismo travolgente.", pairing: "Patate lesse, cipolla caramellata e Lagrein." },
+            { id: 17, name: "Stracchino (Crescenza)", origin: "Lombardia, Italia", region: "Italia", milk: "Vaccino", aging: "5-10 giorni", verdict: "melts like", shape: "square_block", rind: "#F8FAFC", paste: "#FFFFFF", vec: [1,5,1,1,4,5], aroma: "Latte fresco, yogurt dolce, panna.", texture: "Spalmabile, cremosa, senza crosta.", taste: "Delicato, leggermente acidulo, freschissimo.", personality: "Semplice, sincero eZero pretese. Sta bene in tuta sul divano come a un aperitivo improvvisato.", pairing: "Focaccia calda di Recco e Prosecco Brut." },
+            { id: 18, name: "Pecorino Sardo Maturo", origin: "Sardegna, Italia", region: "Italia", milk: "Ovino", aging: "6-12 mesi", verdict: "ages like", shape: "wheel_washed", rind: "#78350F", paste: "#FDE68A", vec: [4,2,4,2,2,4], aroma: "Mirto, timo, pascolo assolato.", texture: "Compatta, soda, leggermente granulosa.", taste: "Pieno, gustoso, gradevolmente piccante.", personality: "Fiero, ospitale e legato alle radici. Se ti invita a cena, esci rotolando e felice.", pairing: "Pane Carasau, miele di corbezzolo e Cannonau." },
+            { id: 19, name: "Casu Marzu", origin: "Sardegna, Italia", region: "Italia", milk: "Ovino", aging: "Speciale", verdict: "hits like", shape: "casu_marzu", rind: "#A16207", paste: "#FDE047", vec: [5,4,4,5,1,2], aroma: "Pungente, fermentato, intenso oltre ogni scala.", texture: "Cremosa, spalmabile, viva e ribelle.", taste: "Piccantissimo, esplosivo, leggendario.", personality: "L'agente del caos del gruppo. Estremo, fuori legge e impossibile da dimenticare: o scappi o diventi suo complice.", pairing: "Pane Carasau croccante e Cannonau molto corposo." },
+            { id: 20, name: "Montasio Mezzano", origin: "Friuli-Venezia Giulia, Italia", region: "Italia", milk: "Vaccino", aging: "5-10 mesi", verdict: "smells like", shape: "wedge_swiss", rind: "#D97706", paste: "#FEF08A", vec: [3,3,3,1,3,4], aroma: "Latte cotto, fieno, nocciola dolce.", texture: "Compatta ma elastica, occhiatura regolare.", taste: "Equilibrato, armonico, lievemente sapido.", personality: "Preciso, concreto e affidabile. Quello che organizza il viaggio, prenota tutto e non sbaglia un colpo.", pairing: "Frico friulano e Friulano DOC." },
+            { id: 21, name: "Bitto Storico", origin: "Valtellina, Italia", region: "Italia", milk: "Vaccino + 10% caprino", aging: "1-10 anni", verdict: "ages like", shape: "wheel_washed", rind: "#B45309", paste: "#FACC15", vec: [4,2,5,4,2,2], aroma: "Fiori d'alta quota, noci, burro d'alpeggio antico.", texture: "Compatta, tenace, quasi scagliosa da stravecchio.", taste: "Straordinariamente complesso, lungo e nobile.", personality: "Ha una pazienza olimpica e una memoria da elefante. Può aspettare anni per il momento giusto.", pairing: "Pizzoccheri e Sforzato di Valtellina." },
+            { id: 22, name: "Ragusano DOP", origin: "Sicilia, Italia", region: "Italia", milk: "Vaccino modicano", aging: "6-12 mesi", verdict: "vibes like", shape: "square_block", rind: "#CA8A04", paste: "#FDE047", vec: [4,2,4,3,2,4], aroma: "Origano, fiori di zagara, paglia al sole.", texture: "Pasta filata compatta a parallelepipedo.", taste: "Dolce da giovane, piccante e solare da stagionato.", personality: "Luminoso, geometrico e dal cuore caldo. Porta un raggio di sole siciliano anche nei lunedì di pioggia.", pairing: "Marmellata di arance amare e Cerasuolo di Vittoria." },
+            { id: 23, name: "Squacquerone di Romagna", origin: "Romagna, Italia", region: "Italia", milk: "Vaccino", aging: "3-4 giorni", verdict: "melts like", shape: "creamy_pot", rind: "#F8FAFC", paste: "#FFFFFF", vec: [1,5,1,2,5,5], aroma: "Latte fresco, erbaceo delicato.", texture: "Morbidissima, quasi colante, priva di crosta.", taste: "Dolce con nota acidula vivace.", personality: "Simpatico, espansivo e un po' disordinato nel modo più tenero possibile. L'anima della piadinata.", pairing: "Piadina calda, rucola, fichi caramellati e Sangiovese." },
+            { id: 24, name: "Caciotta Toscana", origin: "Toscana, Italia", region: "Italia", milk: "Vaccino e ovino", aging: "20-40 giorni", verdict: "smells like", shape: "wheel_bloomy", rind: "#FDE68A", paste: "#FFFBEB", vec: [2,4,2,1,4,5], aroma: "Latte tiepido, pascolo dolce.", texture: "Morbida, elastica e compatta.", taste: "Mite, rotondo e rassicurante.", personality: "L'amico della porta accanto: zero spigoli, sempre sorridente e perfetto per una merenda improvvisata.", pairing: "Pane sciocco toscano e Chianti giovane." },
+            { id: 25, name: "Caprino Fresco", origin: "Italia (Alpi / Nord)", region: "Italia", milk: "Caprino", aging: "Fresco", verdict: "crumbles like", shape: "goat_log", rind: "#F5F5F4", paste: "#FFFFFF", vec: [3,4,1,3,2,3], aroma: "Agrumi, yogurt, erba tagliata.", texture: "Morbida, gessosa, friabile al palato.", taste: "Acidulo, pulito, vivace e rinfrescante.", personality: "Minimalista, chic e un filo pungente. Ha sempre la risposta pronta ma detta con gran classe.", pairing: "Erba cipollina, pepe rosa e Sauvignon Blanc." },
+            { id: 26, name: "Piave Vecchio", origin: "Veneto (Belluno), Italia", region: "Italia", milk: "Vaccino", aging: "12+ mesi", verdict: "ages like", shape: "wedge_hard", rind: "#B45309", paste: "#FDE047", vec: [4,1,5,2,3,4], aroma: "Frutta tropicale, latte cotto, fiori alpini.", texture: "Compatta, friabile, dolce e croccante.", taste: "Dolce-sapido, senza mai essere aggressivo.", personality: "Un signore d'altri tempi: educato, profondo e con una dolcezza inaspettata sotto la scorza solida.", pairing: "Noci fresche e Prosecco Superiore Rive." },
+            { id: 27, name: "Bra Duro DOP", origin: "Piemonte, Italia", region: "Italia", milk: "Vaccino (con ovino)", aging: "6+ mesi", verdict: "smells like", shape: "wedge_hard", rind: "#A16207", paste: "#FCD34D", vec: [4,2,4,2,2,3], aroma: "Burro nocciola, fieno secco, spezie dolci.", texture: "Dura, consistente e leggermente occhiata.", taste: "Saporito, pieno, leggermente piccante.", personality: "Solido, pragmatico e amante della buona tavola. Non fa scena, ma quando serve c'è sempre.", pairing: "Pere Madernassa e Dolcetto d'Alba." },
+            { id: 28, name: "Grana Padano Riserva", origin: "Pianura Padana, Italia", region: "Italia", milk: "Vaccino", aging: "20+ mesi", verdict: "ages like", shape: "wedge_hard", rind: "#CA8A04", paste: "#FDE68A", vec: [4,1,5,1,3,5], aroma: "Burro, fieno, frutta secca.", texture: "Granulosa a scaglie, scioglievole.", taste: "Ricco, sapido, equilibrato e gentile.", personality: "Il diplomatico per eccellenza: mette d'accordo tutti a tavola, elegante senza mai tirarsela.", pairing: "Mostarda di mele e Franciacorta Dosaggio Zero." },
+            { id: 29, name: "Toma Piemontese", origin: "Piemonte, Italia", region: "Italia", milk: "Vaccino", aging: "20-60 giorni", verdict: "melts like", shape: "wheel_washed", rind: "#A8A29E", paste: "#FEF08A", vec: [2,4,2,2,4,4], aroma: "Latte di montagna, burro fresco.", texture: "Morbida, elastica con occhiatura minuta.", taste: "Dolce, delicato e armonioso.", personality: "Equilibrato, sereno e amante delle gite fuori porta. Con lui non si litiga mai.", pairing: "Miele di acacia e Barbera d'Asti." },
+            { id: 30, name: "Caciotta al Tartufo", origin: "Umbria / Marche, Italia", region: "Italia", milk: "Vaccino e ovino", aging: "30 giorni", verdict: "vibes like", shape: "wheel_bloomy", rind: "#D6D3D1", paste: "#FEF9C3", vec: [4,4,2,4,3,4], aroma: "Tartufo nero pregiato, bosco autunnale, panna.", texture: "Morbida, punteggiata di scaglie di tartufo.", taste: "Avvolgente, lussuoso, aromaticissimo.", personality: "Un po' diva, ama il lusso accessibile e farsi notare con un profumo inconfondibile appena entra.", pairing: "Bollicine Metodo Classico o Montefalco Rosso." },
+
+            // --- FRANCIA (14) ---
+            { id: 31, name: "Brie de Meaux", origin: "Île-de-France, Francia", region: "Europa", milk: "Vaccino crudo", aging: "4-8 settimane", verdict: "melts like", shape: "wheel_bloomy", rind: "#F5F5F4", paste: "#FEF3C7", vec: [3,5,2,2,4,5], aroma: "Funghi champignon, burro fuso, cavolo dolce.", texture: "Crosta bianca vellutata, cuore colante e cremoso.", taste: "Ricco, nocciolato, elegante e sensuale.", personality: "Chic senza sforzo, un po' parigino nell'anima. Ama i brunch lunghi, l'arte e le coccole.", pairing: "Baguette croccante, uva e Champagne Brut." },
+            { id: 32, name: "Camembert de Normandie", origin: "Normandia, Francia", region: "Europa", milk: "Vaccino crudo", aging: "3-5 settimane", verdict: "smells like", shape: "wheel_bloomy", rind: "#E7E5E4", paste: "#FEF08A", vec: [4,5,2,3,3,4], aroma: "Terra umida, sottobosco, aglio dolce, panna.", texture: "Morbidissima, cedevole e burrosa.", taste: "Intenso, cremoso, leggermente erbaceo.", personality: "Romantico e un po' bohémien. Ha un fascino rustico che conquista chi ama le personalità autentiche.", pairing: "Sidro di mele della Normandia e mele al forno." },
+            { id: 33, name: "Roquefort AOP", origin: "Aveyron, Francia", region: "Europa", milk: "Ovino crudo", aging: "3-5 mesi", verdict: "smells like", shape: "wedge_blue", rind: "#D6D3D1", paste: "#F8FAFC", vec: [5,3,3,5,1,2], aroma: "Grotte di Combalou, muffa nobile, spezie intense.", texture: "Friabile ma cremosa, venature blu-verdi profonde.", taste: "Salato, piccante, esplosivo e regale.", personality: "Il re degli eccentrici: teatrale, intensissimo e assolutamente indifferente al giudizio altrui.", pairing: "Sauternes dolce e noci fresche." },
+            { id: 34, name: "Comté 24 Mesi", origin: "Franca Contea, Francia", region: "Europa", milk: "Vaccino crudo", aging: "24 mesi", verdict: "ages like", shape: "wedge_hard", rind: "#A16207", paste: "#FDE047", vec: [4,2,5,2,4,4], aroma: "Nocciola tostata, caramello salato, burro noisette, albicocca.", texture: "Compatta, fondente, con piccoli cristalli croccanti.", taste: "Complesso, dolce-sapido, lunghissimo.", personality: "Sofisticato ma caloroso. Ha mille sfumature da scoprire: più ci parli, più ti affascina.", pairing: "Vin Jaune del Giura o Chardonnay barricato." },
+            { id: 35, name: "Reblochon de Savoie", origin: "Savoia, Francia", region: "Europa", milk: "Vaccino crudo", aging: "3-4 settimane", verdict: "melts like", shape: "wheel_washed", rind: "#EA580C", paste: "#FEF3C7", vec: [4,4,2,3,3,5], aroma: "Cantina di montagna, nocciola, panna calda.", texture: "Morbida, elastica, perfetta da fondere.", taste: "Pieno, nocciolato, avvolgente e conviviale.", personality: "Il re della tartiflette e delle serate in chalet. Caldo, generoso e impossibile da non invitare.", pairing: "Patate, cipolle e Apremont di Savoia." },
+            { id: 36, name: "Époisses de Bourgogne", origin: "Borgogna, Francia", region: "Europa", milk: "Vaccino", aging: "4-6 settimane", verdict: "smells like", shape: "wheel_washed", rind: "#C2410C", paste: "#FEF08A", vec: [5,5,2,5,2,3], aroma: "Marc de Bourgogne, crosta lavata potentissima, spezie.", texture: "Quasi liquida al cucchiaio, lucidissima.", taste: "Intenso, alcolico, cremoso e indimenticabile.", personality: "Vietato sui mezzi pubblici per eccesso di carisma! Esagerato, magnetico e di una bontà sconvolgente.", pairing: "Pinot Noir di Borgogna o Chablis." },
+            { id: 37, name: "Chèvre (Sainte-Maure)", origin: "Loira, Francia", region: "Europa", milk: "Caprino", aging: "10-20 giorni", verdict: "crumbles like", shape: "goat_log", rind: "#57534E", paste: "#FFFFFF", vec: [3,3,2,4,2,3], aroma: "Cenere vegetale, limone, nocciole fresche.", texture: "Cilindro cenerino con pagliuzza, pasta fitta e friabile.", taste: "Fresco, acidulo, minerale e raffinato.", personality: "Artista indie vestito di nero: estetico, pungente e con gusti musicali ricercatissimi.", pairing: "Sancerre o Pouilly-Fumé." },
+            { id: 38, name: "Morbier AOP", origin: "Giura, Francia", region: "Europa", milk: "Vaccino crudo", aging: "45-90 giorni", verdict: "vibes like", shape: "wedge_ash", rind: "#B45309", paste: "#FEF08A", vec: [3,4,2,4,3,4], aroma: "Latte caldo, vaniglia, leggera nota di cenere.", texture: "Morbida, tagliata a metà da una linea nera di carbone vegetale.", taste: "Dolce, fruttato, equilibrato con finale aromatico.", personality: "Doppia anima (giorno e notte) separata da una linea netta. Misterioso, stiloso e super fotogenico.", pairing: "Arbois rosso leggero o birra blanche." },
+            { id: 39, name: "Munster AOP", origin: "Alsazia, Francia", region: "Europa", milk: "Vaccino", aging: "3-5 settimane", verdict: "smells like", shape: "wheel_washed", rind: "#DC2626", paste: "#FDE047", vec: [5,4,2,5,2,3], aroma: "Pungente, speziato, rustico e travolgente.", texture: "Morbida, untuosa, arancione vivo fuori.", taste: "Forte, cremoso, deciso e appagante.", personality: "Non chiede permesso per entrare: si annuncia da tre isolati di distanza ma ha un'energia pazzesca.", pairing: "Semi di cumino e Gewürztraminer." },
+            { id: 40, name: "Beaufort d'Alpage", origin: "Savoia, Francia", region: "Europa", milk: "Vaccino crudo", aging: "12-18 mesi", verdict: "ages like", shape: "wedge_hard", rind: "#CA8A04", paste: "#FACC15", vec: [4,2,4,2,4,4], aroma: "Fiori di montagna, burro fuso, frutta gialla.", texture: "Pasta liscia, soda, senza buchi, fondente in bocca.", taste: "Dolcissimo, ricco, elegante e fruttato.", personality: "Il principe delle Alpi: composto, sportivo e con un sorriso che mette subito di buon umore.", pairing: "Champagne Blanc de Blancs o vino bianco alpino." },
+            { id: 41, name: "Saint-Nectaire", origin: "Alvernia, Francia", region: "Europa", milk: "Vaccino", aging: "4-6 settimane", verdict: "smells like", shape: "wheel_bloomy", rind: "#A8A29E", paste: "#FEF08A", vec: [3,4,2,3,4,4], aroma: "Fieno, nocciola, fungo fresco e terra vulcanica.", texture: "Morbida, elastica e setosa.", taste: "Nocciolato, dolce, leggermente erbaceo.", personality: "Amante della natura, dei sentieri nel bosco e delle cose autentiche fatte a mano.", pairing: "Pane di campagna e Beaujolais Cru." },
+            { id: 42, name: "Valençay", origin: "Loira, Francia", region: "Europa", milk: "Caprino crudo", aging: "3-5 settimane", verdict: "vibes like", shape: "pyramid", rind: "#44403C", paste: "#FFFFFF", vec: [3,3,2,5,2,3], aroma: "Erbe fresche, fiori bianchi, cenere nobile.", texture: "Piramide tronca ricoperta di carbone, cuore cremoso-gessoso.", taste: "Fresco, agrumato, elegante e leggermente caprino.", personality: "Architettonico, iconico e un po' eccentrico. Ama stupire con forme e idee fuori dal comune.", pairing: "Sauvignon della Loira." },
+            { id: 43, name: "Raclette du Valais", origin: "Svizzera / Savoia", region: "Europa", milk: "Vaccino crudo", aging: "3-4 mesi", verdict: "melts like", shape: "wheel_washed", rind: "#B45309", paste: "#FDE047", vec: [3,4,2,2,3,5], aroma: "Latte cotto, burro caldo, erbe alpine.", texture: "Elastica, nata per sciogliersi in cascate dorate.", taste: "Ricco, sapido, avvolgente e festoso.", personality: "L'anima di ogni cena tra amici: dà il massimo quando l'ambiente si scalda e si condivide tutto.", pairing: "Patate novelle, cetriolini sott'aceto e Fendant svizzero." },
+            { id: 44, name: "Boursin Aglio & Erbe", origin: "Normandia, Francia", region: "Europa", milk: "Vaccino", aging: "Fresco", verdict: "smells like", shape: "creamy_pot", rind: "#F5F5F4", paste: "#ECFDF5", vec: [3,5,1,2,3,5], aroma: "Aglio fresco, prezzemolo, erba cipollina e panna.", texture: "Soffice, spalmabile, leggermente granulosa.", taste: "Esplosivo, erbaceo, cremoso e immediato.", personality: "Super socievole, divertente e sempre pronto a salvare un aperitivo all'ultimo minuto.", pairing: "Cracker croccanti, crudité e vino bianco secco." },
+
+            // --- SVIZZERA, SPAGNA, UK, NORD EUROPA & BALCANI (19) ---
+            { id: 45, name: "Emmentaler DOP", origin: "Berna, Svizzera", region: "Europa", milk: "Vaccino crudo", aging: "4-12 mesi", verdict: "vibes like", shape: "wedge_swiss", rind: "#CA8A04", paste: "#FEF08A", vec: [2,3,3,2,4,5], aroma: "Noci fresche, latte dolce, fieno estivo.", texture: "Elastica con i celebri grandi buchi (occhi).", taste: "Dolce, nocciolato, morbido e iconico.", personality: "Il formaggio dei cartoni animati! Simpatico, trasparente (letteralmente) e pieno di energia positiva.", pairing: "Mele croccanti e Riesling secco." },
+            { id: 46, name: "Gruyère Réserve", origin: "Friburgo, Svizzera", region: "Europa", milk: "Vaccino crudo", aging: "10-18 mesi", verdict: "ages like", shape: "wedge_hard", rind: "#92400E", paste: "#FCD34D", vec: [4,2,4,2,3,4], aroma: "Frutta secca, cipolla caramellata, fiori alpini.", texture: "Compatta, soda, con cristalli fini e zero buchi.", taste: "Pieno, sapido, leggermente fruttato e persistente.", personality: "Preciso come un orologio svizzero, ma con una profondità emotiva sorprendente.", pairing: "Zuppa di cipolle gratinata o Pinot Grigio." },
+            { id: 47, name: "Tête de Moine", origin: "Giura, Svizzera", region: "Europa", milk: "Vaccino crudo", aging: "3-4 mesi", verdict: "vibes like", shape: "rosette", rind: "#B45309", paste: "#FDE047", vec: [4,3,3,5,3,5], aroma: "Spezie alpine, burro caldo, fiori di prato.", texture: "Raschiata a mano in sottilissime rosette scenografiche.", taste: "Aromatico, fondente all'istante sul palato.", personality: "Ama fare scena con eleganza: coreografico, creativo e sempre al centro delle foto.", pairing: "Uva bianca e Chasselas svizzero." },
+            { id: 48, name: "Appenzeller Extra", origin: "Appenzello, Svizzera", region: "Europa", milk: "Vaccino crudo", aging: "6+ mesi", verdict: "hits like", shape: "wheel_washed", rind: "#9A3412", paste: "#FDE047", vec: [5,2,4,4,2,3], aroma: "Salamoia segreta alle 42 erbe, spezie e vino bianco.", texture: "Soda, compatta, con piccola occhiatura.", taste: "Speziato, intenso, vigoroso e misterioso.", personality: "Custodisce segreti come una cassaforte. Carismatico, misterioso e con una marcia in più.", pairing: "Birra bock o Pinot Noir svizzero." },
+            { id: 49, name: "Manchego Curado", origin: "La Mancia, Spagna", region: "Europa", milk: "Ovino manchego", aging: "6-12 mesi", verdict: "ages like", shape: "wedge_hard", rind: "#78350F", paste: "#FEF3C7", vec: [4,2,4,2,3,4], aroma: "Lana dolce, erbe secche, nocciola tostata.", texture: "Compatta, leggermente friabile, crosta a spina di pesce.", taste: "Ricco, burroso, sapido con finale di pecora fine.", personality: "Cavalier servente sognatore alla Don Chisciotte: nobile, appassionato e di gran compagnia.", pairing: "Cotognata (membrillo) e Rioja Reserva." },
+            { id: 50, name: "Cabrales DOP", origin: "Asturie, Spagna", region: "Europa", milk: "Vaccino, ovino e caprino", aging: "2-5 mesi", verdict: "hits like", shape: "wedge_blue", rind: "#78716C", paste: "#FEF9C3", vec: [5,3,3,5,1,2], aroma: "Grotta naturale, erborinatura potentissima, muschio.", texture: "Cremosa ma fitta, venature blu-verdi intense.", taste: "Piccantissimo, travolgente, da veri temerari.", personality: "Estremo, rock'n'roll e senza mezze misure. Non è per cuori deboli, ma crea dipendenza.", pairing: "Sidro asturiano o Pedro Ximénez." },
+            { id: 51, name: "Idiazabal Affumicato", origin: "Paesi Baschi, Spagna", region: "Europa", milk: "Ovino Latxa", aging: "2-6 mesi", verdict: "smells like", shape: "wheel_washed", rind: "#92400E", paste: "#FEF3C7", vec: [4,2,3,3,2,3], aroma: "Legno di faggio e biancospino, latte di pecora.", texture: "Compatta, asciutta ed elastica.", taste: "Affumicato elegante, intenso e avvolgente.", personality: "Fiero, indipendente e con un fascino tenebroso da romanzo noir.", pairing: "Txakoli basco o Rioja giovane." },
+            { id: 52, name: "Cheddar Vintage", origin: "Somerset, Regno Unito", region: "Europa", milk: "Vaccino", aging: "18-24 mesi", verdict: "hits like", shape: "square_block", rind: "#D97706", paste: "#F59E0B", vec: [4,2,4,2,2,5], aroma: "Nocciola, burro salato, note terrose.", texture: "Compatta, croccante di cristalli, si spezza a blocchi.", taste: "Sharp, deciso, saporito e confortevole.", personality: "Diretto, ironico all'inglese e super affidabile. Un classico che non delude mai, dal pub alla cena.", pairing: "Chutney di mele, birra IPA o Sidro secco." },
+            { id: 53, name: "Stilton Blue", origin: "East Midlands, Regno Unito", region: "Europa", milk: "Vaccino", aging: "9-12 settimane", verdict: "smells like", shape: "wedge_blue", rind: "#A8A29E", paste: "#FEF9C3", vec: [5,3,3,4,2,3], aroma: "Cantina, spezie dolci, funghi e crema.", texture: "Friabile ma vellutata, con venature blu sottili.", taste: "Ricco, complesso, salato-dolce e aristocratico.", personality: "Lord eccentrico con la battuta sarcastica sempre pronta, ma di una generosità insospettabile.", pairing: "Porto Vintage e biscotti d'avena." },
+            { id: 54, name: "Gouda Stravecchio", origin: "Olanda Meridionale, Paesi Bassi", region: "Europa", milk: "Vaccino", aging: "24-36 mesi", verdict: "ages like", shape: "wheel_washed", rind: "#D97706", paste: "#F59E0B", vec: [4,1,5,2,4,4], aroma: "Caramello mou, butterscotch, nocciola tostata.", texture: "Dura, ambrata, piena di cristalli croccanti.", taste: "Dolce-sapido, ricchissimo, quasi da dessert.", personality: "Solare, caloroso e sorprendentemente dolce sotto la corazza dura. Un vero comfort-friend.", pairing: "Birra scura belga Trappista o Porto Tawny." },
+            { id: 55, name: "Edam", origin: "Olanda Settentrionale, Paesi Bassi", region: "Europa", milk: "Vaccino parz. scremato", aging: "1-4 mesi", verdict: "smells like", shape: "wheel_washed", rind: "#DC2626", paste: "#FDE047", vec: [2,3,2,2,4,5], aroma: "Latte dolce, burro leggero.", texture: "Soda, elastica, avvolta nella celebre cera rossa.", taste: "Mite, pulito, leggermente nocciolato.", personality: "Riconoscibile da lontano per il suo look iconico, ma di indole tranquillissima e amichevole.", pairing: "Mele, pere e birra Pilsner." },
+            { id: 56, name: "Feta Greca DOP", origin: "Grecia", region: "Europa", milk: "Ovino (70%) e caprino (30%)", aging: "2 mesi in salamoia", verdict: "crumbles like", shape: "feta_cubes", rind: "#FFFFFF", paste: "#FFFFFF", vec: [4,3,2,2,1,5], aroma: "Yogurt di pecora, brezza marina, erbe greche.", texture: "Bianca, compatta ma facilmente sbriciolabile.", taste: "Sapido, acidulo, freschissimo e vivace.", personality: "Voglia d'estate tutto l'anno! Fresco, diretto, un po' salato nelle battute ma indispensabile.", pairing: "Pomodori, olive Kalamata, origano e Assyrtiko." },
+            { id: 57, name: "Halloumi", origin: "Cipro", region: "Europa", milk: "Ovino, caprino (e vaccino)", aging: "Fresco in salamoia", verdict: "stretches like", shape: "square_block", rind: "#FDE68A", paste: "#FFFBEB", vec: [3,2,1,4,2,5], aroma: "Menta secca, latte salato, griglia estiva.", texture: "Soda, gommosa-croccante, non si scioglie alla piastra!", taste: "Sapido, saporito, irresistibile da grigliato.", personality: "Resiste sotto pressione senza mai perdere la forma! Energico, divertente e un po' 'squeaky'.", pairing: "Anguria fresca, menta e vino rosato ghiacciato." },
+            { id: 58, name: "Brunost (Gjetost)", origin: "Norvegia", region: "Europa", milk: "Siero vaccino e caprino", aging: "Cotto/caramellato", verdict: "vibes like", shape: "square_block", rind: "#92400E", paste: "#B45309", vec: [3,3,2,5,5,3], aroma: "Mou, caramello bruciato, cioccolato al latte.", texture: "Liscia, densa, simile al fudge, marrone caramello.", taste: "Dolce-salato, caramellato, totalmente spiazzante.", personality: "Il più originale della stanza: non assomiglia a nessun altro e lascia tutti a bocca aperta.", pairing: "Waffle caldi, marmellata di mirtilli rossi e caffè filtro." },
+            { id: 59, name: "Havarti Cremoso", origin: "Danimarca", region: "Europa", milk: "Vaccino", aging: "1-3 mesi", verdict: "melts like", shape: "square_block", rind: "#FEF08A", paste: "#FEF9C3", vec: [2,4,2,1,4,5], aroma: "Burro fresco, panna dolce.", texture: "Morbida, burrosa, con piccoli occhi irregolari.", taste: "Delicato, rotondo, leggermente acidulo sul finale.", personality: "Hygge allo stato puro: accogliente, rilassato e perfetto per una serata con candele e coperta.", pairing: "Pane di segale e birra lager." },
+            { id: 60, name: "Limburger", origin: "Belgio / Germania", region: "Europa", milk: "Vaccino", aging: "2-4 settimane", verdict: "smells like", shape: "square_block", rind: "#C2410C", paste: "#FEF08A", vec: [5,4,2,5,2,2], aroma: "Famigerato e leggendario: crosta lavata estrema.", texture: "Morbidissima, spalmabile, lucida.", taste: "Sorprendentemente delicato, erbaceo e cremoso.", personality: "Sfidante al primo impatto: testa chi ha davvero il coraggio di conoscerlo oltre le apparenze.", pairing: "Pane nero, cipolla cruda e birra scura." },
+            { id: 61, name: "Oscypek", origin: "Monti Tatra, Polonia", region: "Europa", milk: "Ovino", aging: "Affumicato", verdict: "vibes like", shape: "pear_hanging", rind: "#9A3412", paste: "#FDE047", vec: [4,2,3,5,2,3], aroma: "Fumo di pino, pascolo di montagna.", texture: "Fuso intagliato a mano, pasta elastica e soda.", taste: "Sapido, affumicato, rustico e caratteristico.", personality: "Artigiano nell'anima, amante dei dettagli decorativi e delle tradizioni fiere.", pairing: "Marmellata di mirtilli rossi (żurawina) calda." },
+            { id: 62, name: "Serra da Estrela", origin: "Portogallo", region: "Europa", milk: "Ovino crudo (caglio vegetale)", aging: "30-45 giorni", verdict: "melts like", shape: "wheel_bloomy", rind: "#CA8A04", paste: "#FEF9C3", vec: [4,5,2,4,3,4], aroma: "Cardo selvatico, pascolo, burro ricco.", texture: "Così cremoso da mangiarsi al cucchiaio scoperchiando la crosta.", taste: "Complesso, vellutato, leggermente acidulo e lungo.", personality: "Caloroso, poetico e un po' nostalgico (saudade vibes). Ti conquista con una tenerezza regale.", pairing: "Pane rustico e vino rosso del Dão." },
+            { id: 63, name: "Kasseri DOP", origin: "Grecia", region: "Europa", milk: "Ovino e caprino", aging: "3+ mesi", verdict: "stretches like", shape: "wedge_hard", rind: "#D97706", paste: "#FEF08A", vec: [3,3,3,2,3,4], aroma: "Latte di pecora, burro fuso, erbe secche.", texture: "Pasta filata elastica, compatta e filante.", taste: "Dolce, sapido, leggermente pepato.", personality: "Dinamico, caloroso e sempre pronto a trovare un compromesso brillante.", pairing: "Ouzo, olive e pane pita caldo." },
+
+            // --- RESTO DEL MONDO (12) ---
+            { id: 64, name: "Monterey Jack", origin: "California, USA", region: "Mondo", milk: "Vaccino", aging: "1-2 mesi", verdict: "melts like", shape: "square_block", rind: "#FEF9C3", paste: "#FFFBEB", vec: [2,4,1,2,4,5], aroma: "Latte fresco, panna dolce.", texture: "Semimorbida, elastica, fonde a meraviglia.", taste: "Morbido, burroso, delicato e versatile.", personality: "Easy-going in pieno stile californiano: zero stress, sorriso stampato e va d'accordo con chiunque.", pairing: "Nachos, guacamole e birra Pale Ale." },
+            { id: 65, name: "Pepper Jack", origin: "California, USA", region: "Mondo", milk: "Vaccino", aging: "1-2 mesi", verdict: "hits like", shape: "square_block", rind: "#FEF3C7", paste: "#FEF08A", vec: [4,4,1,4,2,5], aroma: "Peperoncino jalapeño, habanero, latte cremoso.", texture: "Morbida e punteggiata di peperoncini rossi e verdi.", taste: "Cremoso all'inizio, poi arriva la botta piccante!", personality: "Sembra tranquillissimo, poi sgancia una battuta piccante che fa scoppiare a ridere tutto il tavolo.", pairing: "Tacos, birra messicana con lime." },
+            { id: 66, name: "Oaxaca (Quesillo)", origin: "Oaxaca, Messico", region: "Mondo", milk: "Vaccino", aging: "Fresco", verdict: "stretches like", shape: "fresh_ball", rind: "#FFFFFF", paste: "#F8FAFC", vec: [2,4,1,3,4,5], aroma: "Latte fresco, burro dolce.", texture: "Gomitolo intrecciato di pasta filata che si sfilaccia a nastri.", taste: "Delicato, lattico, goloso e super filante.", personality: "Creativo, giocoso e pieno di risorse: trova sempre un modo originale per legare le persone.", pairing: "Quesadillas calde, salsa verde e Mezcal." },
+            { id: 67, name: "Cotija Añejo", origin: "Michoacán, Messico", region: "Mondo", milk: "Vaccino", aging: "6-12 mesi", verdict: "crumbles like", shape: "feta_cubes", rind: "#F5F5F4", paste: "#FFFFFF", vec: [4,2,4,3,1,4], aroma: "Latte salato, pascolo secco.", texture: "Asciutta, dura, si sbriciola in fiocchi bianchi senza sciogliersi.", taste: "Molto sapido, deciso, definito il 'Parmigiano del Messico'.", personality: "Concreto, essenziale e dal tocco finale decisivo: basta un pizzico della sua presenza per cambiare la serata.", pairing: "Elote (mais grigliato), lime e peperoncino." },
+            { id: 68, name: "Paneer", origin: "India", region: "Mondo", milk: "Vaccino o bufala", aging: "Freschissimo", verdict: "smells like", shape: "feta_cubes", rind: "#FFFFFF", paste: "#FFFDF7", vec: [1,3,1,2,4,5], aroma: "Latte bollito, succo di limone delicato.", texture: "Compatta a cubetti, spugnosa, non si scioglie in cottura.", taste: "Neutro, dolce, assorbe alla perfezione le spezie.", personality: "Empatico e camaleontico: assorbe le buone energie di chi lo circonda e resta sempre saldo nei suoi valori.", pairing: "Curry di spinaci (Palak), spezie e tè Chai." },
+            { id: 69, name: "Queijo Minas Frescal", origin: "Minas Gerais, Brasile", region: "Mondo", milk: "Vaccino", aging: "Freschissimo", verdict: "smells like", shape: "wheel_bloomy", rind: "#FFFFFF", paste: "#FFFFFF", vec: [1,5,1,2,4,5], aroma: "Latte appena munto, freschezza tropicale.", texture: "Bianca, soffice, umida e leggerissima.", taste: "Fresco, lievemente salato, super rinfrescante.", personality: "Pura allegria brasiliana: leggero, positivo e capace di mettere tutti a proprio agio in due secondi.", pairing: "Goiabada (marmellata di guava — 'Romeo e Giulietta') e caffè." },
+            { id: 70, name: "Provoleta Argentina", origin: "Argentina", region: "Mondo", milk: "Vaccino", aging: "2-4 mesi", verdict: "melts like", shape: "wheel_washed", rind: "#B45309", paste: "#FDE047", vec: [3,3,2,3,3,5], aroma: "Origano, peperoncino, brace di asado.", texture: "Disco compatto che alla griglia fa crosticina fuori e cuore fuso dentro.", taste: "Saporito, filante, conviviale e irresistibile.", personality: "Re del barbecue! Appassionato, caldo e incapace di dire di no a una lunga cena in compagnia.", pairing: "Chimichurri e Malbec di Mendoza." },
+            { id: 71, name: "Labneh Libanese", origin: "Libano / Medio Oriente", region: "Mondo", milk: "Vaccino o ovino", aging: "Yogurt colato", verdict: "melts like", shape: "creamy_pot", rind: "#F8FAFC", paste: "#FFFFFF", vec: [2,5,1,3,3,5], aroma: "Yogurt greco, olio d'oliva, za'atar e menta.", texture: "Cremosa, densissima, vellutata.", taste: "Acidulo, fresco, ricco e avvolgente.", personality: "Ospitale, profondo e amante della condivisione. La sua tavola è sempre piena di cose buone.", pairing: "Olio EVO, za'atar, melograno e pane pita." },
+            { id: 72, name: "Sakura Cheese", origin: "Hokkaido, Giappone", region: "Mondo", milk: "Vaccino", aging: "2-3 settimane", verdict: "vibes like", shape: "wheel_bloomy", rind: "#FCE7F3", paste: "#FFFDF7", vec: [2,5,1,5,4,3], aroma: "Fiori di ciliegio (sakura), panna fresca, leggere note floreali.", texture: "Morbida a crosta fiorita, decorata con un petalo di ciliegio.", taste: "Delicato, lattico, poetico e armonioso.", personality: "Esteta, sensibile e raffinato. Nota la bellezza nelle piccole cose e lascia una scia di gentilezza.", pairing: "Tè verde Sencha o Sakè Junmai." },
+            { id: 73, name: "Oka Classique", origin: "Québec, Canada", region: "Mondo", milk: "Vaccino", aging: "30-45 giorni", verdict: "smells like", shape: "wheel_washed", rind: "#D97706", paste: "#FEF08A", vec: [4,4,2,3,3,4], aroma: "Burro nocciola, cantina monastica, frutta matura.", texture: "Semimorbida, elastica, leggermente occhiata.", taste: "Ricco, nocciolato, cremoso e confortante.", personality: "Tranquillo ma con un carattere deciso: ama le passeggiate nei boschi d'autunno e la buona compagnia.", pairing: "Sidro di ghiaccio del Québec e noci pecan." },
+            { id: 74, name: "Humboldt Fog", origin: "California, USA", region: "Mondo", milk: "Caprino", aging: "3-5 settimane", verdict: "vibes like", shape: "wedge_ash", rind: "#F5F5F4", paste: "#FFFFFF", vec: [4,4,2,5,2,3], aroma: "Agrumi, fiori di campo, latticello e cenere.", texture: "Cuore gessoso con linea di cenere vegetale e bordo cremosissimo.", taste: "Elegante, acidulo, complesso e moderno.", personality: "Design-lover e visionario: combina rigore e creatività in un equilibrio spettacolare.", pairing: "Miele d'arancio, fichi freschi e Champagne Rosé." },
+            { id: 75, name: "Kefalotyri", origin: "Grecia / Cipro", region: "Europa", milk: "Ovino e caprino", aging: "3+ mesi", verdict: "hits like", shape: "wedge_hard", rind: "#CA8A04", paste: "#FEF08A", vec: [4,1,4,3,1,4], aroma: "Latte di pecora stagionato, spezie mediterranee.", texture: "Dura, salata, perfetta da grattugiare o friggere (Saganaki).", taste: "Intenso, sapido, piccantino e scattante.", personality: "Vulcanico e pieno di vita: quando si scalda fa letteralmente scintille (come il Saganaki flambé!).", pairing: "Limone spremuto fresco e vino bianco Retsina." }
+        ];
+
+        /* ============================================================================
+           3. QUIZ DA 10 DOMANDE A RISPOSTA CHIUSA
+           Ogni opzione somma un vettore delta [Int, Morb, Stag, Ecc, Dolc, Soc]
+           ============================================================================ */
+        const QUESTIONS = [
+            {
+                id: 1,
+                title: "È venerdì sera dopo una settimana intensa. Qual è il tuo habitat naturale?",
+                options: [
+                    { text: "Divano, copertina morbida e serie TV con comfort food.", emoji: "🛋️", delta: [1, 5, 1, 1, 5, 3] },
+                    { text: "Cena rumorosa con 12 amici, brindisi e risate fino a tardi.", emoji: "🥂", delta: [3, 4, 2, 2, 4, 5] },
+                    { text: "Enoteca nascosta con luci soffuse e chiacchiere filosofiche.", emoji: "🍷", delta: [4, 2, 5, 4, 2, 2] },
+                    { text: "Evento assurdo o festa underground dove non conosci nessuno.", emoji: "⚡", delta: [5, 3, 2, 5, 1, 4] }
+                ]
+            },
+            {
+                id: 2,
+                title: "Che prima impressione fai quando entri in una stanza nuova?",
+                options: [
+                    { text: "Dolce, sorridente e subito rassicurante.", emoji: "😊", delta: [1, 5, 1, 1, 5, 5] },
+                    { text: "Impossibile non notarmi: porto subito energia (o scompiglio).", emoji: "🔥", delta: [5, 3, 2, 5, 1, 4] },
+                    { text: "Elegante e composto, osservo un po' prima di aprirmi.", emoji: "🧐", delta: [3, 2, 5, 3, 2, 2] },
+                    { text: "Alla mano, mi mescolo subito col gruppo come se ci conoscessimo da sempre.", emoji: "🤝", delta: [2, 4, 2, 2, 4, 5] }
+                ]
+            },
+            {
+                id: 3,
+                title: "Come descriverebbero il tuo senso dell'umorismo gli amici?",
+                options: [
+                    { text: "Tagliente, sarcastico e un filo provocatorio.", emoji: "🌶️", delta: [5, 2, 3, 4, 1, 3] },
+                    { text: "Tenero, autoironico e pieno di meme carini.", emoji: "🧸", delta: [1, 5, 1, 1, 5, 5] },
+                    { text: "Surreale, nonsense e totalmente imprevedibile.", emoji: "🌀", delta: [4, 3, 2, 5, 3, 4] },
+                    { text: "Sottile, colto e pieno di citazioni perfette.", emoji: "🎭", delta: [3, 2, 5, 3, 3, 3] }
+                ]
+            },
+            {
+                id: 4,
+                title: "Scegli il tuo stile vestiario (o vibe estetica) ideale:",
+                options: [
+                    { text: "Classico intramontabile: tessuti di qualità, colori neutri.", emoji: "🧥", delta: [3, 1, 5, 1, 3, 4] },
+                    { text: "Super comodo, oversize e morbidissimo.", emoji: "🧶", delta: [1, 5, 1, 2, 5, 4] },
+                    { text: "Originale, vintage o con un dettaglio che spacca.", emoji: "🕶️", delta: [4, 3, 3, 5, 2, 3] },
+                    { text: "Fresco, pratico e sempre pronto all'avventura.", emoji: "👟", delta: [3, 3, 2, 2, 3, 5] }
+                ]
+            },
+            {
+                id: 5,
+                title: "Come reagisci quando ti fanno un complimento sincero?",
+                options: [
+                    { text: "Mi sciolgo letteralmente all'istante e arrossisco.", emoji: "🫠", delta: [1, 5, 1, 2, 5, 4] },
+                    { text: "Sorrido fiero: so quanto lavoro c'è dietro.", emoji: "🏆", delta: [4, 1, 5, 2, 3, 4] },
+                    { text: "Faccio una battuta ironica per smorzare la tensione.", emoji: "😏", delta: [4, 3, 3, 4, 2, 4] },
+                    { text: "Lo ricambio subito con un complimento ancora più grande!", emoji: "💛", delta: [2, 4, 2, 2, 5, 5] }
+                ]
+            },
+            {
+                id: 6,
+                title: "Che rapporto hai con le regole e le tradizioni?",
+                options: [
+                    { text: "Le rispetto: esistono perché funzionano da secoli.", emoji: "🏛️", delta: [3, 1, 5, 1, 3, 4] },
+                    { text: "Sono un ottimo punto di partenza... per poi stravolgerle!", emoji: "🚀", delta: [5, 3, 2, 5, 2, 3] },
+                    { text: "Seguo quelle che portano armonia, ignoro quelle noiose.", emoji: "🌿", delta: [2, 4, 2, 3, 4, 4] },
+                    { text: "Dipende dal mood della giornata: vado molto a istinto.", emoji: "🎲", delta: [4, 4, 2, 4, 3, 4] }
+                ]
+            },
+            {
+                id: 7,
+                title: "Quale vacanza ti fa brillare gli occhi?",
+                options: [
+                    { text: "Baita in montagna con neve fuori e camino acceso.", emoji: "🏔️", delta: [3, 4, 3, 2, 4, 4] },
+                    { text: "Isola mediterranea: mare turchese, sole e aperitivi.", emoji: "🏝️", delta: [3, 3, 1, 2, 4, 5] },
+                    { text: "Città d'arte europea tra musei, bistrot e mercatini.", emoji: "🎨", delta: [3, 3, 4, 4, 3, 3] },
+                    { text: "Road trip esotico e imprevedibile dall'altra parte del mondo.", emoji: "🧭", delta: [4, 3, 2, 5, 3, 4] }
+                ]
+            },
+            {
+                id: 8,
+                title: "In una discussione accesa, qual è il tuo ruolo?",
+                options: [
+                    { text: "Il paciere: ammorbidisco i toni e trovo un abbraccio per tutti.", emoji: "🕊️", delta: [1, 5, 1, 1, 5, 5] },
+                    { text: "Dico la verità scomoda senza girarci intorno.", emoji: "💣", delta: [5, 1, 3, 4, 1, 3] },
+                    { text: "Porto argomenti solidi e calmi finché tutti concordano.", emoji: "⚖️", delta: [3, 1, 5, 2, 3, 4] },
+                    { text: "Osservo con un sorriso sornione e poi tiro fuori la svolta inattesa.", emoji: "🦊", delta: [4, 3, 3, 5, 2, 2] }
+                ]
+            },
+            {
+                id: 9,
+                title: "Scegli il tuo superpotere sociale:",
+                options: [
+                    { text: "Mettere chiunque a proprio agio in 10 secondi netti.", emoji: "✨", delta: [2, 5, 1, 1, 5, 5] },
+                    { text: "Lasciare un ricordo indelebile anche dopo un solo incontro.", emoji: "🌟", delta: [5, 3, 3, 5, 2, 3] },
+                    { text: "Essere la roccia su cui tutti possono sempre contare.", emoji: "🪨", delta: [3, 1, 5, 1, 3, 5] },
+                    { text: "Trasformare una serata banale in una storia leggendaria.", emoji: "🎉", delta: [4, 4, 2, 4, 3, 5] }
+                ]
+            },
+            {
+                id: 10,
+                title: "Ultima domanda! Come ti senti rispetto al passare del tempo?",
+                options: [
+                    { text: "Come il buon vino: più passano gli anni, più divento interessante.", emoji: "⏳", delta: [4, 1, 5, 2, 3, 4] },
+                    { text: "Vivo il presente al 100%: fresco, leggero e qui e ora!", emoji: "🌱", delta: [1, 5, 1, 2, 5, 5] },
+                    { text: "Cambio spesso pelle e mi reinvento continuamente.", emoji: "🦋", delta: [3, 4, 2, 5, 3, 4] },
+                    { text: "Ho un'anima intensa e senza tempo, un po' fuori dagli schemi.", emoji: "🌌", delta: [5, 2, 4, 5, 2, 2] }
+                ]
+            }
+        ];
+
+        /* ============================================================================
+           4. GENERATORE ILLUSTRAZIONI SVG PERSONALIZZATE PER OGNI FORMAGGIO
+           Include le forme cilindriche 3D ortografiche esatte e il Casu Marzu dedicato.
+           ============================================================================ */
+        let svgUidCounter = 0;
+
+        function renderCheeseSVG(cheese, sizeClass = "w-32 h-24") {
+            const uid = "ch_" + (++svgUidCounter) + "_" + cheese.id;
+            const rind = cheese.rind || "#D97706";
+            const paste = cheese.paste || "#FDE68A";
+            const shape = cheese.shape || "wedge_hard";
+            let inner = "";
+
+            if (shape === "wedge_hard") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_side" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFFBEB"/>
+                            <stop offset="100%" stop-color="${paste}"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_top" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="${paste}"/>
+                            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.45"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="100" cy="112" rx="64" ry="14" fill="rgba(41,37,36,0.10)"/>
+                    <!-- Crosta posteriore curva -->
+                    <path d="M 142 36 Q 168 58 164 98 L 154 106 L 138 42 Z" fill="${rind}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Piano superiore dello spicchio -->
+                    <polygon points="34,76 142,36 164,58 58,92" fill="url(#${uid}_top)" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Faccia frontale triangolare/trapezoidale -->
+                    <polygon points="34,76 164,58 164,98 34,104" fill="url(#${uid}_side)" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Cristalli di tirosina / granulosità -->
+                    <circle cx="72" cy="86" r="1.8" fill="#B45309" opacity="0.35"/>
+                    <circle cx="108" cy="78" r="2.2" fill="#B45309" opacity="0.3"/>
+                    <circle cx="132" cy="84" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+                    <circle cx="94" cy="91" r="1.5" fill="#FFFFFF" opacity="0.75"/>
+                    <circle cx="146" cy="74" r="1.7" fill="#B45309" opacity="0.3"/>
+                `;
+            } else if (shape === "wedge_swiss") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_side" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FEF9C3"/>
+                            <stop offset="100%" stop-color="${paste}"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="100" cy="112" rx="64" ry="14" fill="rgba(41,37,36,0.10)"/>
+                    <polygon points="34,74 140,34 166,56 58,90" fill="${rind}" opacity="0.85" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="34,74 166,56 166,98 34,104" fill="url(#${uid}_side)" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Occhiatura svizzera -->
+                    <circle cx="78" cy="86" r="7.5" fill="#D97706" opacity="0.42" stroke="#B45309" stroke-width="1.2"/>
+                    <circle cx="116" cy="77" r="9.5" fill="#D97706" opacity="0.42" stroke="#B45309" stroke-width="1.2"/>
+                    <circle cx="144" cy="84" r="6" fill="#D97706" opacity="0.42" stroke="#B45309" stroke-width="1.2"/>
+                    <circle cx="98" cy="95" r="4.5" fill="#D97706" opacity="0.35"/>
+                    <ellipse cx="108" cy="56" rx="8" ry="3.5" fill="#B45309" opacity="0.3"/>
+                `;
+            } else if (shape === "wedge_blue") {
+                inner = `
+                    <ellipse cx="100" cy="112" rx="64" ry="14" fill="rgba(41,37,36,0.11)"/>
+                    <polygon points="34,76 142,36 164,58 58,92" fill="${rind}" stroke="#57534E" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="34,76 164,58 164,98 34,104" fill="${paste}" stroke="#57534E" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Venature erborinate blu-verdi -->
+                    <path d="M 62 84 Q 74 78 82 90 T 98 82" stroke="#1E3A5F" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.72"/>
+                    <path d="M 110 70 Q 120 82 132 76 T 148 86" stroke="#1E40AF" stroke-width="2.3" fill="none" stroke-linecap="round" opacity="0.65"/>
+                    <path d="M 80 96 Q 92 92 104 98" stroke="#0F766E" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+                    <circle cx="72" cy="88" r="2.2" fill="#1E3A5F" opacity="0.7"/>
+                    <circle cx="122" cy="85" r="2.5" fill="#0F766E" opacity="0.65"/>
+                    <circle cx="140" cy="72" r="2" fill="#1E3A5F" opacity="0.7"/>
+                `;
+            } else if (shape === "wedge_ash") {
+                inner = `
+                    <ellipse cx="100" cy="112" rx="64" ry="14" fill="rgba(41,37,36,0.10)"/>
+                    <polygon points="34,74 142,36 164,56 58,90" fill="${rind}" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="34,74 164,56 164,98 34,104" fill="${paste}" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Linea centrale di cenere vegetale (Morbier / Humboldt Fog) -->
+                    <path d="M 34 89 Q 98 80 164 77" stroke="#292524" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.82"/>
+                    <path d="M 34 90 Q 98 81 164 78" stroke="#57534E" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>
+                `;
+            } else if (shape === "wheel_bloomy") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_top" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="65%" stop-color="${rind}"/>
+                            <stop offset="100%" stop-color="#E7E5E4"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_wall" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="${rind}"/>
+                            <stop offset="100%" stop-color="#D6D3D1"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_cutR" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFFDF7"/>
+                            <stop offset="100%" stop-color="${paste}"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_cutL" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${paste}"/>
+                            <stop offset="100%" stop-color="#E7DFC6"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- 1. Ombra morbida ellittica sotto la forma -->
+                    <ellipse cx="100" cy="100" rx="68" ry="25" fill="rgba(41,37,36,0.11)"/>
+                    <!-- 2. Parete cilindrica esterna sinistra (da estremo sx a P2) -->
+                    <path d="M 36 56 A 64 26 0 0 0 66.1 78.0 L 66.1 114.0 A 64 26 0 0 1 36 92 Z" fill="url(#${uid}_wall)" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- 3. Porzione parete cilindrica esterna destra (da P1 a estremo dx) -->
+                    <path d="M 159.3 65.7 A 64 26 0 0 0 164 56 L 164 92 A 64 26 0 0 1 159.3 101.7 Z" fill="url(#${uid}_wall)" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- 4. Faccia interna destra del taglio (illuminata) -->
+                    <path d="M 100 56 L 159.3 65.7 L 159.3 101.7 L 100 92 Z" fill="url(#${uid}_cutR)" stroke="#A8A29E" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- 5. Faccia interna sinistra del taglio (in ombra per profondità 3D) -->
+                    <path d="M 100 56 L 66.1 78.0 L 66.1 114.0 L 100 92 Z" fill="url(#${uid}_cutL)" stroke="#A8A29E" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Accenno di cremosità morbida sulle facce tagliate -->
+                    <path d="M 118 71 Q 126 84 136 81 Q 144 79 144 73" fill="#FFFDF7" opacity="0.7"/>
+                    <path d="M 76 86 Q 82 95 90 90" stroke="#FFFDF7" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.65"/>
+                    <!-- 6. Superficie superiore (crosta fiorita con spicchio mancante) -->
+                    <path d="M 159.3 65.7 A 64 26 0 1 0 66.1 78.0 L 100 56 Z" fill="url(#${uid}_top)" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Texture fiorita delicata sulla crosta -->
+                    <circle cx="62" cy="54" r="1.7" fill="#A8A29E" opacity="0.45"/>
+                    <circle cx="88" cy="41" r="1.5" fill="#A8A29E" opacity="0.4"/>
+                    <circle cx="122" cy="43" r="1.8" fill="#A8A29E" opacity="0.4"/>
+                    <circle cx="140" cy="54" r="1.4" fill="#A8A29E" opacity="0.35"/>
+                    <path d="M 56 49 Q 84 37 124 41" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.75"/>
+                    <!-- 7. Contorni nitidi sugli spigoli vivi del taglio -->
+                    <path d="M 100 56 L 100 92 M 100 56 L 159.3 65.7 M 100 56 L 66.1 78.0" stroke="#78716C" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                `;
+            } else if (shape === "wheel_washed") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_top" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${rind}"/>
+                            <stop offset="100%" stop-color="#9A3412" stop-opacity="0.92"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_wall" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="${rind}"/>
+                            <stop offset="100%" stop-color="#7C2D12"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_cutR" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFFBEB"/>
+                            <stop offset="100%" stop-color="${paste}"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_cutL" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${paste}"/>
+                            <stop offset="100%" stop-color="#EAB308" stop-opacity="0.55"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- 1. Ombra morbida ellittica sotto la forma -->
+                    <ellipse cx="100" cy="100" rx="68" ry="25" fill="rgba(41,37,36,0.12)"/>
+                    <!-- 2. Parete cilindrica esterna sinistra (da estremo sx a P2) -->
+                    <path d="M 36 56 A 64 26 0 0 0 66.1 78.0 L 66.1 114.0 A 64 26 0 0 1 36 92 Z" fill="url(#${uid}_wall)" stroke="#6C2E14" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- 3. Porzione parete cilindrica esterna destra (da P1 a estremo dx) -->
+                    <path d="M 159.3 65.7 A 64 26 0 0 0 164 56 L 164 92 A 64 26 0 0 1 159.3 101.7 Z" fill="url(#${uid}_wall)" stroke="#6C2E14" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- 4. Faccia interna destra del taglio (illuminata) -->
+                    <path d="M 100 56 L 159.3 65.7 L 159.3 101.7 L 100 92 Z" fill="url(#${uid}_cutR)" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- 5. Faccia interna sinistra del taglio (leggermente in ombra) -->
+                    <path d="M 100 56 L 66.1 78.0 L 66.1 114.0 L 100 92 Z" fill="url(#${uid}_cutL)" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Piccole occhiature / dettagli nella pasta tagliata -->
+                    <circle cx="126" cy="79" r="2.2" fill="#B45309" opacity="0.32"/>
+                    <circle cx="144" cy="86" r="1.6" fill="#B45309" opacity="0.32"/>
+                    <circle cx="84" cy="88" r="1.8" fill="#B45309" opacity="0.28"/>
+                    <!-- 6. Superficie superiore (crosta lavata con spicchio mancante) -->
+                    <path d="M 159.3 65.7 A 64 26 0 1 0 66.1 78.0 L 100 56 Z" fill="url(#${uid}_top)" stroke="#6C2E14" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Riflessi morbidi sulla crosta lavata -->
+                    <path d="M 54 50 Q 84 37 128 41" stroke="rgba(255,255,255,0.34)" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                    <path d="M 43 81 Q 52 91 61 95" stroke="rgba(255,255,255,0.22)" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <!-- 7. Contorni nitidi sugli spigoli vivi del taglio -->
+                    <path d="M 100 56 L 100 92 M 100 56 L 159.3 65.7 M 100 56 L 66.1 78.0" stroke="#6C2E14" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                `;
+            } else if (shape === "casu_marzu") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_rind" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#B45309"/>
+                            <stop offset="100%" stop-color="#78350F"/>
+                        </linearGradient>
+                        <radialGradient id="${uid}_cream" cx="50%" cy="40%" r="55%">
+                            <stop offset="0%" stop-color="#FEF9C3"/>
+                            <stop offset="65%" stop-color="#FDE047"/>
+                            <stop offset="100%" stop-color="#EAB308"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="100" cy="108" rx="64" ry="18" fill="rgba(41,37,36,0.14)"/>
+                    <!-- Corpo forma rustica di pecorino -->
+                    <path d="M 42 58 L 42 94 A 58 20 0 0 0 158 94 L 158 58 Z" fill="url(#${uid}_rind)" stroke="#57260A" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Bordo superiore tagliato -->
+                    <ellipse cx="100" cy="58" rx="58" ry="20" fill="#92400E" stroke="#57260A" stroke-width="2"/>
+                    <!-- Cuore cremoso dorato spalmabile -->
+                    <ellipse cx="100" cy="58" rx="48" ry="15" fill="url(#${uid}_cream)" stroke="#B45309" stroke-width="1.4"/>
+                    <path d="M 74 56 Q 92 49 116 55 Q 130 58 120 63 Q 100 68 78 62 Z" fill="#FFFBEB" opacity="0.6"/>
+                    <!-- Calotta tagliata appoggiata di lato -->
+                    <ellipse cx="148" cy="40" rx="22" ry="8" transform="rotate(18 148 40)" fill="#B45309" stroke="#57260A" stroke-width="1.8"/>
+                    <!-- Coltellino spalmabile conficcato nella crema -->
+                    <path d="M 102 58 L 122 24 L 130 28 L 108 60 Z" fill="#E7E5E4" stroke="#57534E" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M 122 24 L 136 14 L 142 19 L 130 28 Z" fill="#78350F" stroke="#451A03" stroke-width="1.6" stroke-linejoin="round"/>
+                `;
+            } else if (shape === "fresh_ball") {
+                inner = `
+                    <defs>
+                        <radialGradient id="${uid}_ball" cx="38%" cy="32%" r="65%">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="75%" stop-color="${paste}"/>
+                            <stop offset="100%" stop-color="#E2E8F0"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="100" cy="110" rx="52" ry="13" fill="rgba(41,37,36,0.10)"/>
+                    <!-- Foglia di basilico decorativa -->
+                    <path d="M 136 96 Q 162 84 166 102 Q 148 110 136 96 Z" fill="#4F775A" stroke="#2F4F38" stroke-width="1.5"/>
+                    <!-- Sfera porcellanata -->
+                    <path d="M 52 78 C 52 44, 80 38, 100 34 C 120 38, 148 44, 148 78 C 148 102, 126 112, 100 112 C 74 112, 52 102, 52 78 Z" fill="url(#${uid}_ball)" stroke="#94A3B8" stroke-width="2"/>
+                    <!-- Nodo superiore (burrata/mozzarella) -->
+                    <path d="M 90 36 Q 100 22 110 36 Q 100 42 90 36 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8"/>
+                    <!-- Riflesso lucido -->
+                    <ellipse cx="78" cy="60" rx="11" ry="6" transform="rotate(-25 78 60)" fill="#FFFFFF" opacity="0.85"/>
+                `;
+            } else if (shape === "square_block") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_front" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="${paste}"/>
+                            <stop offset="100%" stop-color="${rind}" stop-opacity="0.35"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="100" cy="112" rx="64" ry="14" fill="rgba(41,37,36,0.10)"/>
+                    <!-- Top -->
+                    <polygon points="44,58 106,36 160,54 98,76" fill="${rind}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Lato sinistro -->
+                    <polygon points="44,58 98,76 98,108 44,90" fill="${paste}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Lato destro -->
+                    <polygon points="98,76 160,54 160,86 98,108" fill="url(#${uid}_front)" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M 60 56 L 104 42" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+                `;
+            } else if (shape === "pear_hanging") {
+                inner = `
+                    <defs>
+                        <radialGradient id="${uid}_pear" cx="38%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="${paste}"/>
+                            <stop offset="55%" stop-color="${rind}"/>
+                            <stop offset="100%" stop-color="#7C2D12"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="100" cy="116" rx="34" ry="9" fill="rgba(41,37,36,0.12)"/>
+                    <!-- Cordicella -->
+                    <path d="M 100 12 L 100 28" stroke="#78716C" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- Corpo a pera (Caciocavallo/Provolone) -->
+                    <path d="M 100 26 C 110 26, 114 38, 108 46 C 128 54, 136 74, 132 94 C 128 109, 115 116, 100 116 C 85 116, 72 109, 68 94 C 64 74, 72 54, 92 46 C 86 38, 90 26, 100 26 Z" fill="url(#${uid}_pear)" stroke="#6C2E14" stroke-width="2"/>
+                    <!-- Strozzatura con spago -->
+                    <path d="M 91 46 Q 100 50 109 46" stroke="#D6D3D1" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="86" cy="74" rx="7" ry="14" transform="rotate(-14 86 74)" fill="#FFFFFF" opacity="0.32"/>
+                `;
+            } else if (shape === "creamy_pot") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_bowlBody" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFFDF7"/>
+                            <stop offset="55%" stop-color="#E7DDD0"/>
+                            <stop offset="100%" stop-color="#C8B9A6"/>
+                        </linearGradient>
+                        <linearGradient id="${uid}_bowlRim" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#D6C7B2"/>
+                            <stop offset="100%" stop-color="#A89885"/>
+                        </linearGradient>
+                        <radialGradient id="${uid}_creamGrad" cx="42%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="68%" stop-color="${paste}"/>
+                            <stop offset="100%" stop-color="#E7DFC8"/>
+                        </radialGradient>
+                        <linearGradient id="${uid}_spoon" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#F5F5F4"/>
+                            <stop offset="100%" stop-color="#A8A29E"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Ombra morbida sotto la ciotola -->
+                    <ellipse cx="100" cy="113" rx="52" ry="10" fill="rgba(41,37,36,0.12)"/>
+                    <!-- Cucchiaino appoggiato sul bordo destro -->
+                    <path d="M 122 58 L 154 24 C 158 20 164 24 160 29 L 130 62 Z" fill="url(#${uid}_spoon)" stroke="#78716C" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Interno superiore della ciotola (bordo posteriore) -->
+                    <ellipse cx="100" cy="64" rx="52" ry="15" fill="url(#${uid}_bowlRim)" stroke="#78716C" stroke-width="2"/>
+                    <!-- Montagnola cremosa vellutata con vortice morbido -->
+                    <path d="M 54 65 C 54 50, 72 44, 86 42 C 92 31, 108 26, 114 34 C 110 38, 116 42, 126 46 C 140 50, 146 57, 146 65 C 146 73, 126 78, 100 78 C 74 78, 54 73, 54 65 Z" fill="url(#${uid}_creamGrad)" stroke="#A8A29E" stroke-width="1.6" stroke-linejoin="round"/>
+                    <!-- Morbide pieghe / onde della crema -->
+                    <path d="M 70 61 Q 92 50 118 57" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.85"/>
+                    <path d="M 80 48 Q 98 39 112 45" stroke="#D6CFC0" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.7"/>
+                    <path d="M 76 68 Q 100 62 126 67" stroke="#D6CFC0" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.65"/>
+                    <!-- Corpo anteriore della ciotola in ceramica -->
+                    <path d="M 48 64 A 52 15 0 0 0 152 64 C 150 92, 134 109, 100 109 C 66 109, 50 92, 48 64 Z" fill="url(#${uid}_bowlBody)" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Piedino ceramico inferiore -->
+                    <path d="M 76 106 L 78 112 C 88 115, 112 115, 122 112 L 124 106" fill="#C8B9A6" stroke="#78716C" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Riflesso smaltato sul lato sinistro della ciotola -->
+                    <path d="M 60 76 C 63 89, 71 97, 81 101" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
+                `;
+            } else if (shape === "goat_log") {
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_log" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="${rind}"/>
+                            <stop offset="100%" stop-color="#78716C"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="100" cy="108" rx="64" ry="13" fill="rgba(41,37,36,0.10)"/>
+                    <!-- Corpo cilindrico orizzontale -->
+                    <path d="M 48 56 L 146 56 A 16 26 0 0 1 146 108 L 48 108 A 16 26 0 0 1 48 56 Z" fill="url(#${uid}_log)" stroke="#57534E" stroke-width="2"/>
+                    <!-- Faccia tagliata a sinistra -->
+                    <ellipse cx="48" cy="82" rx="16" ry="26" fill="${paste}" stroke="#57534E" stroke-width="2"/>
+                    <!-- Pagliuzza centrale (Sainte-Maure) -->
+                    <circle cx="48" cy="82" r="2.2" fill="#A16207"/>
+                    <path d="M 68 65 L 134 65" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>
+                `;
+            } else if (shape === "pyramid") {
+                inner = `
+                    <ellipse cx="100" cy="112" rx="54" ry="12" fill="rgba(41,37,36,0.12)"/>
+                    <!-- Piramide tronca cenerina (Valençay) -->
+                    <polygon points="78,34 122,34 146,104 54,104" fill="${rind}" stroke="#292524" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="100,34 122,34 146,104 108,104" fill="#292524" opacity="0.22"/>
+                    <polygon points="78,34 122,34 114,42 86,42" fill="#78716C" stroke="#292524" stroke-width="1.6"/>
+                    <!-- Fetta bianca di pasta sul davanti -->
+                    <polygon points="108,104 146,104 134,68 102,74" fill="${paste}" stroke="#57534E" stroke-width="1.6" opacity="0.92"/>
+                `;
+            } else if (shape === "rosette") {
+                inner = `
+                    <ellipse cx="100" cy="112" rx="52" ry="12" fill="rgba(41,37,36,0.10)"/>
+                    <!-- Base cilindrica Tête de Moine -->
+                    <path d="M 60 72 L 60 102 A 40 12 0 0 0 140 102 L 140 72 Z" fill="${rind}" stroke="#78350F" stroke-width="2"/>
+                    <!-- Rosette arricciate -->
+                    <path d="M 62 72 Q 66 44 88 52 Q 100 32 114 52 Q 134 44 138 72 Q 120 82 100 76 Q 80 82 62 72 Z" fill="${paste}" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M 76 68 Q 84 48 100 58 Q 116 48 124 68" stroke="#D97706" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    <path d="M 88 64 Q 100 50 112 64" stroke="#FFFBEB" stroke-width="2" fill="none" stroke-linecap="round"/>
+                `;
+            } else if (shape === "feta_cubes") {
+                inner = `
+                    <ellipse cx="100" cy="112" rx="58" ry="12" fill="rgba(41,37,36,0.10)"/>
+                    <!-- Cubo 1 -->
+                    <polygon points="48,66 86,52 120,66 82,80" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="48,66 82,80 82,108 48,94" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="82,80 120,66 120,94 82,108" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Cubo 2 più piccolo -->
+                    <polygon points="104,48 132,38 156,48 128,58" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="104,48 128,58 128,82 104,72" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="128,58 156,48 156,72 128,82" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Origano / erbe -->
+                    <circle cx="82" cy="64" r="1.8" fill="#4F775A"/>
+                    <circle cx="126" cy="48" r="1.8" fill="#4F775A"/>
+                    <circle cx="94" cy="68" r="1.4" fill="#4F775A"/>
+                `;
+            }
+
+            return `
+                <svg viewBox="0 0 200 130" class="${sizeClass} shrink-0 drop-shadow-sm" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cheese.name}">
+                    ${inner}
+                </svg>
+            `;
+        }
+
+        /* ============================================================================
+           5. STATO APPLICATIVO
+           ============================================================================ */
+        const state = {
+            view: 'home',            // 'home' | 'quiz' | 'result' | 'polaroid' | 'database'
+            currentQuestion: 0,
+            answers: [],             // indici opzioni scelte
+            matchedCheese: null,
+            runnerUps: [],           // 2° e 3° classificato con % affinità
+            matchPercent: 98,
+            // Card condivisibile (Studio Polaroid)
+            personName: '',
+            uploadedImage: null,
+            selectedVerdict: null,   // se null usa matchedCheese.verdict
+            verdictLang: 'it',       // 'it' | 'en'
+            polaroidSearch: '',
+            // Filtri database
+            dbSearch: '',
+            dbRegionFilter: 'all',
+            dbVerdictFilter: 'all'
+        };
+
+        /* ============================================================================
+           6. UTILITY: TOAST, NAVIGAZIONE E MATCHING
+           ============================================================================ */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-700 text-white' : 'bg-stone-900 text-white';
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2 fade-in ${bg}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function updateNavbarHighlight() {
+            const ids = ['home', 'quiz', 'polaroid', 'database'];
+            ids.forEach(id => {
+                const el = document.getElementById('nav-' + id);
+                if (!el) return;
+                if (id === 'polaroid') {
+                    el.className = state.view === 'polaroid'
+                        ? 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-terracotta-700 text-white shadow-sm'
+                        : 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-butter-400/90 hover:bg-butter-400 text-stone-950 shadow-sm';
+                } else {
+                    const isActive = state.view === id || (id === 'quiz' && state.view === 'result');
+                    el.className = isActive
+                        ? 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-terracotta-700 text-white shadow-sm'
+                        : 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-amber-100';
+                }
+            });
+        }
+
+        function navigateTo(view) {
+            state.view = view;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            render();
+        }
+
+        function startQuiz() {
+            state.currentQuestion = 0;
+            state.answers = [];
+            navigateTo('quiz');
+        }
+
+        function openPolaroidStudio(cheeseId = null) {
+            if (cheeseId !== null) {
+                const found = CHEESES.find(c => c.id === cheeseId);
+                if (found) {
+                    state.matchedCheese = found;
+                    state.selectedVerdict = found.verdict;
+                }
+            } else if (!state.matchedCheese) {
+                state.matchedCheese = CHEESES[0];
+                state.selectedVerdict = CHEESES[0].verdict;
+            }
+            closeCheeseModal();
+            state.polaroidSearch = '';
+            navigateTo('polaroid');
+        }
+
+        function computeMatch() {
+            // Calcola vettore medio dell'utente sulle 6 dimensioni
+            const totals = [0, 0, 0, 0, 0, 0];
+            let hashSeed = 0;
+            state.answers.forEach((optIdx, qIdx) => {
+                const opt = QUESTIONS[qIdx].options[optIdx];
+                if (!opt) return;
+                opt.delta.forEach((val, dim) => {
+                    totals[dim] += val;
+                });
+                hashSeed = (hashSeed * 31 + (optIdx + 1) * (qIdx + 7)) % 997;
+            });
+            const userVec = totals.map(t => t / QUESTIONS.length);
+
+            // Calcola distanza euclidea da ogni formaggio + micro-tie-breaker deterministico
+            const scored = CHEESES.map(cheese => {
+                let sqSum = 0;
+                for (let i = 0; i < 6; i++) {
+                    const diff = userVec[i] - cheese.vec[i];
+                    sqSum += diff * diff;
+                }
+                const dist = Math.sqrt(sqSum);
+                // Tie-breaker deterministico piccolissimo (0 - 0.18) per diversificare combinazioni vicine
+                const deterministicJitter = ((hashSeed + cheese.id * 17) % 19) * 0.009;
+                const finalDist = dist + deterministicJitter;
+                const affinity = Math.max(62, Math.min(99, Math.round(100 - dist * 9.5)));
+                return { cheese, finalDist, affinity };
+            });
+
+            scored.sort((a, b) => a.finalDist - b.finalDist);
+
+            state.matchedCheese = scored[0].cheese;
+            state.matchPercent = scored[0].affinity;
+            state.selectedVerdict = scored[0].cheese.verdict;
+            state.runnerUps = [scored[1], scored[2]];
+        }
+
+        function selectOption(optIdx) {
+            state.answers[state.currentQuestion] = optIdx;
+            if (state.currentQuestion < QUESTIONS.length - 1) {
+                state.currentQuestion++;
+                render();
+            } else {
+                computeMatch();
+                navigateTo('result');
+            }
+        }
+
+        function prevQuestion() {
+            if (state.currentQuestion > 0) {
+                state.currentQuestion--;
+                render();
+            }
+        }
+
+        /* ============================================================================
+           7. COMPONENTI UI CONDIVISI (BADGE VERDETTO & TOGGLE LINGUA IT/EN)
+           ============================================================================ */
+        function renderVerdictBadge(verdictKey) {
+            const cfg = VERDICTS[verdictKey] || VERDICTS["smells like"];
+            const label = getVerdictLabel(verdictKey);
+            return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${cfg.bg} ${cfg.text} shadow-sm">${cfg.emoji} ${label}</span>`;
+        }
+
+        function renderLangToggle() {
+            return `
+                <div class="inline-flex items-center bg-cream-100 p-1 rounded-xl border border-amber-200 text-xs font-bold shrink-0">
+                    <button onclick="setVerdictLang('it')"
+                        class="px-2.5 py-1 rounded-lg transition-all ${state.verdictLang === 'it' ? 'bg-terracotta-700 text-white shadow-sm' : 'text-stone-600 hover:bg-amber-200/60'}">
+                        🇮🇹 IT
+                    </button>
+                    <button onclick="setVerdictLang('en')"
+                        class="px-2.5 py-1 rounded-lg transition-all ${state.verdictLang === 'en' ? 'bg-terracotta-700 text-white shadow-sm' : 'text-stone-600 hover:bg-amber-200/60'}">
+                        🇬🇧 EN
+                    </button>
+                </div>
+            `;
+        }
+
+        function setVerdictLang(lang) {
+            if (state.verdictLang === lang) return;
+            state.verdictLang = lang;
+            render();
+        }
+
+        /* ============================================================================
+           8. VISTE PRINCIPALI (HOME, QUIZ, RISULTATO, STUDIO POLAROID, ATLANTE)
+           ============================================================================ */
+
+        /* --- VISTA HOME --- */
+        function renderHome() {
+            const sampleCheeses = [CHEESES[0], CHEESES[1], CHEESES[2], CHEESES[57]];
+            return `
+                <section class="fade-in text-center max-w-4xl mx-auto py-4 sm:py-8">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sage-100 border border-sage-600/30 text-sage-700 text-xs sm:text-sm font-bold mb-5 shadow-sm">
+                        <span>🧀</span>
+                        <span>Sommelierie Caratteriale &amp; Atlante Caseario</span>
+                    </div>
+
+                    <h2 class="font-serif text-4xl sm:text-6xl font-extrabold text-terracotta-800 leading-tight mb-4">
+                        Che Formaggio Sei?
+                    </h2>
+                    <p class="text-base sm:text-lg text-stone-600 max-w-2xl mx-auto mb-8 leading-relaxed">
+                        Scopri se <strong class="text-stone-900">ti sciogli come</strong> una Burrata, <strong class="text-stone-900">stagioni come</strong> un Parmigiano, <strong class="text-stone-900">puzzi come</strong> un Roquefort o <strong class="text-stone-900">hai le vibes di</strong> un Brunost norvegese!
+                    </p>
+
+                    <!-- Mini galleria illustrata -->
+                    <div class="flex items-center justify-center gap-3 sm:gap-5 mb-8 flex-wrap">
+                        ${sampleCheeses.map(c => `
+                            <div onclick="openCheeseModal(${c.id})" class="cursor-pointer bg-white/90 px-4 py-3 rounded-2xl border border-amber-200 shadow-sm hover:-translate-y-1 transition-transform flex flex-col items-center">
+                                ${renderCheeseSVG(c, "w-20 h-16")}
+                                <span class="text-xs font-bold text-stone-700 mt-1">${c.name.split(' ')[0]}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Bottoni Azione -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-12 flex-wrap">
+                        <button onclick="startQuiz()" class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-terracotta-700 to-terracotta-600 hover:from-terracotta-800 hover:to-terracotta-700 text-white font-bold text-base sm:text-lg shadow-lg shadow-terracotta-800/20 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5">
+                            <span>🚀</span>
+                            <span>Inizia il Quiz</span>
+                        </button>
+                        <button onclick="openPolaroidStudio()" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-butter-400 hover:bg-butter-500 text-stone-950 font-bold text-base shadow-md transition-all flex items-center justify-center gap-2">
+                            <span>📸</span>
+                            <span>Crea Polaroid</span>
+                        </button>
+                        <button onclick="navigateTo('database')" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-amber-50 text-stone-800 font-bold text-base border-2 border-amber-300 shadow-sm transition-all flex items-center justify-center gap-2">
+                            <span>📚</span>
+                            <span>Esplora l'Atlante</span>
+                        </button>
+                    </div>
+
+                    <!-- 3 Pannelli Caratteristiche Generali -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+                        <div class="bg-white/90 p-5 rounded-3xl border border-amber-200 shadow-sm">
+                            <div class="text-3xl mb-2">🧠</div>
+                            <h3 class="font-serif font-bold text-lg text-stone-900 mb-1">Quiz Caseario</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">Scopri quale formaggio rispecchia davvero carattere, stile e attitudine attraverso un algoritmo a 6 dimensioni.</p>
+                        </div>
+                        <div class="bg-white/90 p-5 rounded-3xl border border-amber-200 shadow-sm">
+                            <div class="text-3xl mb-2">🌍</div>
+                            <h3 class="font-serif font-bold text-lg text-stone-900 mb-1">Atlante da 75 Formaggi</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">Un database illustrato con schede organolettiche, profili ironici e abbinamenti dall'Italia e da tutto il mondo.</p>
+                        </div>
+                        <div class="bg-white/90 p-5 rounded-3xl border border-amber-200 shadow-sm">
+                            <div class="text-3xl mb-2">📸</div>
+                            <h3 class="font-serif font-bold text-lg text-stone-900 mb-1">Studio Polaroid</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">Carica una foto, scegli il formaggio e la frase ironica in italiano o inglese, e scarica subito la card PNG.</p>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- VISTA QUIZ --- */
+        function renderQuiz() {
+            const q = QUESTIONS[state.currentQuestion];
+            const progress = Math.round(((state.currentQuestion + 1) / QUESTIONS.length) * 100);
+
+            return `
+                <section class="fade-in max-w-2xl mx-auto py-2 sm:py-6">
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">
+                            <span>Domanda ${state.currentQuestion + 1} di ${QUESTIONS.length}</span>
+                            <span>${progress}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-amber-100 rounded-full overflow-hidden border border-amber-200">
+                            <div class="h-full bg-gradient-to-r from-butter-400 to-terracotta-600 rounded-full transition-all duration-300" style="width: ${progress}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 rounded-3xl border border-amber-200 shadow-lg p-6 sm:p-8">
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-stone-900 mb-6 leading-snug">
+                            ${q.title}
+                        </h2>
+
+                        <div class="space-y-3">
+                            ${q.options.map((opt, idx) => {
+                                const selected = state.answers[state.currentQuestion] === idx;
+                                return `
+                                    <button onclick="selectOption(${idx})"
+                                        class="w-full text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-center gap-4 group
+                                        ${selected
+                                            ? 'border-terracotta-700 bg-amber-50 shadow-sm'
+                                            : 'border-amber-200/80 bg-cream-50/70 hover:border-terracotta-600 hover:bg-amber-50/80'}">
+                                        <span class="text-2xl sm:text-3xl shrink-0 transform group-hover:scale-110 transition-transform">${opt.emoji}</span>
+                                        <span class="text-sm sm:text-base font-semibold text-stone-800 leading-snug">${opt.text}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-amber-100 flex items-center justify-between">
+                            <button onclick="prevQuestion()" ${state.currentQuestion === 0 ? 'disabled' : ''}
+                                class="px-4 py-2 rounded-xl text-sm font-bold transition-colors ${state.currentQuestion === 0 ? 'text-stone-300 cursor-not-allowed' : 'text-stone-600 hover:bg-amber-100'}">
+                                ← Indietro
+                            </button>
+                            <button onclick="navigateTo('home')" class="text-xs font-bold text-stone-400 hover:text-stone-600">
+                                Esci dal quiz
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- VISTA RISULTATO --- */
+        function renderResult() {
+            const c = state.matchedCheese || CHEESES[0];
+            return `
+                <section class="fade-in space-y-8">
+                    <!-- Scheda Risultato Principale -->
+                    <div class="bg-white/95 rounded-3xl border border-amber-200 shadow-xl p-6 sm:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-terracotta-800 bg-amber-100 px-3 py-1 rounded-full">
+                                🎉 Il tuo Caseus Match • Affinità ${state.matchPercent}%
+                            </span>
+                            <div class="flex items-center gap-2">
+                                ${renderVerdictBadge(c.verdict)}
+                                ${renderLangToggle()}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                            <div class="md:col-span-4 bg-cream-100 rounded-3xl border border-amber-200 p-6 flex flex-col items-center justify-center">
+                                ${renderCheeseSVG(c, "w-44 h-32")}
+                                <span class="mt-3 text-xs font-bold text-stone-500 uppercase tracking-wider text-center">${formatOrigin(c.origin)}</span>
+                            </div>
+
+                            <div class="md:col-span-8 space-y-4">
+                                <div>
+                                    <h2 class="font-serif text-3xl sm:text-4xl font-extrabold text-terracotta-800 leading-tight">${c.name}</h2>
+                                    <p class="text-sm font-semibold text-stone-500 mt-1">Latte: ${c.milk} • Stagionatura: ${c.aging}</p>
+                                </div>
+
+                                <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4">
+                                    <p class="text-xs font-extrabold uppercase tracking-wider text-terracotta-700 mb-1">Profilo Caratteriale</p>
+                                    <p class="text-sm sm:text-base text-stone-800 font-medium leading-relaxed">${c.personality}</p>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                                    <div class="bg-cream-50 p-3.5 rounded-2xl border border-amber-100">
+                                        <span class="font-bold text-stone-900 block mb-0.5">👃 Profumo</span>
+                                        <span class="text-stone-600">${c.aroma}</span>
+                                    </div>
+                                    <div class="bg-cream-50 p-3.5 rounded-2xl border border-amber-100">
+                                        <span class="font-bold text-stone-900 block mb-0.5">🔪 Consistenza</span>
+                                        <span class="text-stone-600">${c.texture}</span>
+                                    </div>
+                                    <div class="bg-cream-50 p-3.5 rounded-2xl border border-amber-100">
+                                        <span class="font-bold text-stone-900 block mb-0.5">👅 Gusto</span>
+                                        <span class="text-stone-600">${c.taste}</span>
+                                    </div>
+                                    <div class="bg-cream-50 p-3.5 rounded-2xl border border-amber-100">
+                                        <span class="font-bold text-stone-900 block mb-0.5">🍷 Abbinamento Ideale</span>
+                                        <span class="text-stone-600">${c.pairing}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Formaggi Affini (2° e 3°) -->
+                        ${state.runnerUps.length > 0 ? `
+                            <div class="mt-7 pt-6 border-t border-amber-100">
+                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-3">🧀 Altri Formaggi Affini al tuo profilo</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    ${state.runnerUps.map(r => `
+                                        <div onclick="openCheeseModal(${r.cheese.id})" class="cursor-pointer bg-cream-50 hover:bg-amber-50 p-3.5 rounded-2xl border border-amber-200 flex items-center gap-3 transition-colors">
+                                            ${renderCheeseSVG(r.cheese, "w-16 h-12")}
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <h4 class="font-serif font-bold text-stone-900 truncate">${r.cheese.name}</h4>
+                                                    <span class="text-xs font-extrabold text-terracotta-700 bg-amber-100 px-2 py-0.5 rounded-full shrink-0">${r.affinity}%</span>
+                                                </div>
+                                                <p class="text-xs text-stone-500 truncate">${formatOrigin(r.cheese.origin)}</p>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Studio Polaroid integrato sotto il risultato -->
+                    ${renderPolaroidStudioBlock(false)}
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                        <button onclick="startQuiz()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-amber-50 text-stone-800 font-bold border-2 border-amber-300 transition-colors">
+                            🔄 Rifai il Quiz
+                        </button>
+                        <button onclick="navigateTo('database')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold transition-colors">
+                            📚 Esplora l'Atlante (75 Formaggi)
+                        </button>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- VISTA STANDALONE STUDIO POLAROID (ABBINAMENTO MANUALE) --- */
+        function renderPolaroidView() {
+            if (!state.matchedCheese) {
+                state.matchedCheese = CHEESES[0];
+                state.selectedVerdict = CHEESES[0].verdict;
+            }
+            return `
+                <section class="fade-in space-y-6">
+                    ${renderPolaroidStudioBlock(true)}
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                        <button onclick="startQuiz()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-amber-50 text-stone-800 font-bold border-2 border-amber-300 transition-colors">
+                            🚀 Oppure fai il Quiz
+                        </button>
+                        <button onclick="navigateTo('database')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold transition-colors">
+                            📚 Esplora l'Atlante (75 Formaggi)
+                        </button>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- BLOCCO RIUTILIZZABILE: STUDIO POLAROID --- */
+        function renderPolaroidStudioBlock(showManualPicker) {
+            const c = state.matchedCheese || CHEESES[0];
+            const activeVerdict = state.selectedVerdict || c.verdict;
+            const query = state.polaroidSearch.trim().toLowerCase();
+            const filteredManual = CHEESES.filter(item =>
+                item.name.toLowerCase().includes(query) ||
+                item.origin.toLowerCase().includes(query)
+            );
+
+            return `
+                <div class="bg-white/95 rounded-3xl border border-amber-200 shadow-xl p-6 sm:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-terracotta-700">📸 Studio Polaroid</span>
+                            <h3 class="font-serif text-2xl sm:text-3xl font-extrabold text-stone-900">Crea e Condividi la tua Card</h3>
+                        </div>
+                        ${showManualPicker ? `
+                            <button onclick="pickRandomCheeseForPolaroid()" class="px-4 py-2.5 rounded-2xl bg-butter-400 hover:bg-butter-500 text-stone-950 font-bold text-sm shadow-sm transition-all flex items-center gap-2">
+                                <span>🎲</span>
+                                <span>Sorprendimi</span>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <!-- Colonna Controlli -->
+                        <div class="lg:col-span-6 space-y-5">
+                            ${showManualPicker ? `
+                                <!-- 1. Selettore manuale formaggio -->
+                                <div class="bg-cream-50 p-4 rounded-2xl border border-amber-200">
+                                    <label class="block text-sm font-bold text-stone-800 mb-2">
+                                        1. Scegli il formaggio (${CHEESES.length} disponibili)
+                                    </label>
+                                    <input type="text" id="polaroid-cheese-search" value="${escapeHtml(state.polaroidSearch)}"
+                                        oninput="updatePolaroidSearch(this.value)"
+                                        placeholder="🔍 Cerca formaggio o origine (es. Gorgonzola, Francia)..."
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-600 mb-2.5">
+                                    <div class="max-h-44 overflow-y-auto custom-scroll space-y-1.5 pr-1">
+                                        ${filteredManual.map(item => {
+                                            const isSel = item.id === c.id;
+                                            return `
+                                                <button onclick="selectManualCheese(${item.id})"
+                                                    class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition-colors
+                                                    ${isSel ? 'bg-terracotta-700 text-white shadow-sm' : 'bg-white hover:bg-amber-100 text-stone-800 border border-amber-100'}">
+                                                    <span class="truncate font-bold">${item.name}</span>
+                                                    <span class="text-[11px] shrink-0 ${isSel ? 'text-amber-100' : 'text-stone-400'}">${getOriginFlag(item.origin)} ${item.origin.split(',')[0]}</span>
+                                                </button>
+                                            `;
+                                        }).join('') || '<p class="text-xs text-stone-400 text-center py-3">Nessun formaggio trovato.</p>'}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <!-- 2. Nome della persona -->
+                            <div>
+                                <label for="person-name-input" class="block text-sm font-bold text-stone-800 mb-1.5">
+                                    ${showManualPicker ? '2.' : '1.'} Nome della persona
+                                </label>
+                                <input id="person-name-input" type="text" maxlength="32"
+                                    value="${escapeHtml(state.personName)}"
+                                    oninput="updatePersonName(this.value)"
+                                    placeholder="Es. Marco, Giulia, Il Boss..."
+                                    class="w-full px-4 py-3 rounded-2xl bg-cream-50 border border-amber-300 text-stone-900 font-semibold focus:outline-none focus:ring-2 focus:ring-terracotta-600">
+                            </div>
+
+                            <!-- 3. Carica Foto da dispositivo -->
+                            <div>
+                                <label class="block text-sm font-bold text-stone-800 mb-1.5">
+                                    ${showManualPicker ? '3.' : '2.'} Foto dal dispositivo (opzionale)
+                                </label>
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <label class="cursor-pointer px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-terracotta-800 font-bold text-sm transition-colors inline-flex items-center gap-2 border border-amber-300">
+                                        <span>📷</span>
+                                        <span>${state.uploadedImage ? 'Cambia foto' : 'Carica foto'}</span>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                                    </label>
+                                    ${state.uploadedImage ? `
+                                        <button onclick="removePhoto()" class="px-3.5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors">
+                                            🗑️ Rimuovi
+                                        </button>
+                                    ` : '<span class="text-xs text-stone-500">Elaborata solo in locale sul tuo dispositivo.</span>'}
+                                </div>
+                            </div>
+
+                            <!-- 4. Frase ironica IT / EN -->
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <label class="text-sm font-bold text-stone-800">
+                                        ${showManualPicker ? '4.' : '3.'} Frase ironica sulla card
+                                    </label>
+                                    ${renderLangToggle()}
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${VERDICT_KEYS.map(vk => {
+                                        const isAct = activeVerdict === vk;
+                                        return `
+                                            <button onclick="setCardVerdict('${vk}')"
+                                                class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border
+                                                ${isAct
+                                                    ? 'bg-terracotta-700 text-white border-terracotta-700 shadow-sm'
+                                                    : 'bg-cream-50 text-stone-700 border-amber-200 hover:bg-amber-100'}">
+                                                ${VERDICTS[vk].emoji} ${getVerdictLabel(vk)}
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Azioni Download / Condivisione -->
+                            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                <button onclick="downloadCard()" class="flex-1 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-terracotta-700 to-terracotta-600 hover:from-terracotta-800 hover:to-terracotta-700 text-white font-bold shadow-md transition-all flex items-center justify-center gap-2">
+                                    <span>⬇️</span>
+                                    <span>Scarica PNG</span>
+                                </button>
+                                <button onclick="shareCard()" class="flex-1 px-5 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold shadow-md transition-all flex items-center justify-center gap-2">
+                                    <span>📤</span>
+                                    <span>Condividi</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Colonna Anteprima Canvas Polaroid (1080x1350 scalato) -->
+                        <div class="lg:col-span-6 flex flex-col items-center">
+                            <div class="w-full max-w-sm bg-stone-100 p-2.5 rounded-3xl border border-amber-200 shadow-inner">
+                                <canvas id="share-canvas" width="1080" height="1350" class="w-full h-auto rounded-2xl shadow-md block bg-white"></canvas>
+                            </div>
+                            <p class="text-[11px] text-stone-400 mt-2 font-medium">Anteprima alta risoluzione (1080×1350 px)</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* --- VISTA DATABASE / ATLANTE (75 FORMAGGI) --- */
+        function renderDatabase() {
+            const q = state.dbSearch.trim().toLowerCase();
+            const filtered = CHEESES.filter(c => {
+                const matchText = !q ||
+                    c.name.toLowerCase().includes(q) ||
+                    c.origin.toLowerCase().includes(q) ||
+                    c.milk.toLowerCase().includes(q) ||
+                    c.personality.toLowerCase().includes(q);
+                const matchRegion = state.dbRegionFilter === 'all' || c.region === state.dbRegionFilter;
+                const matchVerdict = state.dbVerdictFilter === 'all' || c.verdict === state.dbVerdictFilter;
+                return matchText && matchRegion && matchVerdict;
+            });
+
+            return `
+                <section class="fade-in space-y-6">
+                    <div class="bg-white/95 rounded-3xl border border-amber-200 shadow-md p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="font-serif text-2xl sm:text-3xl font-extrabold text-terracotta-800">Atlante Caseario</h2>
+                                <p class="text-sm text-stone-500">Esplora tutti i ${CHEESES.length} formaggi italiani, europei e dal mondo.</p>
+                            </div>
+                            <span class="self-start sm:self-auto px-3 py-1.5 rounded-full bg-amber-100 text-terracotta-800 text-xs font-extrabold">
+                                ${filtered.length} risultati
+                            </span>
+                        </div>
+
+                        <!-- Ricerca + Filtri Area -->
+                        <div class="flex flex-col md:flex-row gap-3">
+                            <input type="text" id="db-search-input" value="${escapeHtml(state.dbSearch)}"
+                                oninput="updateDbSearch(this.value)"
+                                placeholder="🔍 Cerca per nome, paese, latte o tratto caratteriale..."
+                                class="flex-1 px-4 py-3 rounded-2xl bg-cream-50 border border-amber-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-terracotta-600">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${['all', 'Italia', 'Europa', 'Mondo'].map(reg => {
+                                    const label = reg === 'all' ? '🌍 Tutti' : reg === 'Italia' ? '🇮🇹 Italia' : reg === 'Europa' ? '🇪🇺 Europa' : '🌎 Mondo';
+                                    const active = state.dbRegionFilter === reg;
+                                    return `
+                                        <button onclick="updateDbRegion('${reg}')"
+                                            class="px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${active ? 'bg-terracotta-700 text-white shadow-sm' : 'bg-cream-100 text-stone-700 hover:bg-amber-200'}">
+                                            ${label}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Filtri Frase Ironica + Toggle Lingua -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="updateDbVerdict('all')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.dbVerdictFilter === 'all' ? 'bg-stone-900 text-white' : 'bg-amber-100 text-stone-700 hover:bg-amber-200'}">
+                                    Tutti (${CHEESES.length})
+                                </button>
+                                ${VERDICT_KEYS.map(vk => {
+                                    const count = CHEESES.filter(c => c.verdict === vk).length;
+                                    const active = state.dbVerdictFilter === vk;
+                                    return `
+                                        <button onclick="updateDbVerdict('${vk}')"
+                                            class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${active ? `${VERDICTS[vk].bg} ${VERDICTS[vk].text} shadow-sm` : 'bg-amber-100/80 text-stone-700 hover:bg-amber-200'}">
+                                            ${VERDICTS[vk].emoji} ${getVerdictLabel(vk)} (${count})
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                            ${renderLangToggle()}
+                        </div>
+                    </div>
+
+                    <!-- Griglia Card Formaggi -->
+                    ${filtered.length === 0 ? `
+                        <div class="text-center py-14 bg-white/80 rounded-3xl border border-amber-200">
+                            <div class="text-4xl mb-2">🕵️‍♂️</div>
+                            <p class="font-serif font-bold text-lg text-stone-700">Nessun formaggio corrisponde ai filtri.</p>
+                            <button onclick="state.dbSearch=''; state.dbRegionFilter='all'; state.dbVerdictFilter='all'; render();" class="mt-3 px-4 py-2 rounded-xl bg-amber-100 text-terracotta-800 text-xs font-bold">
+                                Reimposta filtri
+                            </button>
+                        </div>
+                    ` : `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            ${filtered.map(c => `
+                                <article onclick="openCheeseModal(${c.id})"
+                                    class="cursor-pointer bg-white/95 hover:bg-cream-50 rounded-3xl border border-amber-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2 mb-3">
+                                            ${renderVerdictBadge(c.verdict)}
+                                            <span class="text-[11px] font-bold text-stone-400">${c.region}</span>
+                                        </div>
+                                        <div class="bg-cream-100/80 rounded-2xl p-3 flex items-center justify-center mb-3 border border-amber-100">
+                                            ${renderCheeseSVG(c, "w-28 h-20")}
+                                        </div>
+                                        <h3 class="font-serif font-bold text-lg text-stone-900 leading-snug">${c.name}</h3>
+                                        <p class="text-xs font-semibold text-stone-500 mb-2">${formatOrigin(c.origin)} • ${c.milk}</p>
+                                        <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed">${c.personality}</p>
+                                    </div>
+                                    <div class="mt-4 pt-3 border-t border-amber-100 flex items-center justify-between text-xs font-bold text-terracotta-700">
+                                        <span>Apri scheda completa →</span>
+                                    </div>
+                                </article>
+                            `).join('')}
+                        </div>
+                    `}
+                </section>
+            `;
+        }
+
+        /* ============================================================================
+           9. MODALE SCHEDA FORMAGGIO
+           ============================================================================ */
+        function openCheeseModal(cheeseId) {
+            const c = CHEESES.find(item => item.id === cheeseId);
+            if (!c) return;
+            const modal = document.getElementById('cheese-modal');
+            const content = document.getElementById('cheese-modal-content');
+            if (!modal || !content) return;
+
+            content.innerHTML = `
+                <button onclick="closeCheeseModal()" aria-label="Chiudi"
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full bg-amber-100 hover:bg-amber-200 text-stone-700 font-bold flex items-center justify-center transition-colors">
+                    ✕
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2 mb-4 pr-10">
+                    ${renderVerdictBadge(c.verdict)}
+                    <span class="text-xs font-bold text-stone-500 bg-cream-100 px-3 py-1 rounded-full border border-amber-200">${formatOrigin(c.origin)}</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-5 mb-5">
+                    <div class="bg-cream-100 rounded-3xl p-4 border border-amber-200 shrink-0">
+                        ${renderCheeseSVG(c, "w-36 h-24")}
+                    </div>
+                    <div>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-extrabold text-terracotta-800">${c.name}</h3>
+                        <p class="text-sm font-semibold text-stone-500 mt-1">Latte: ${c.milk} • Stagionatura: ${c.aging}</p>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-terracotta-700 mb-1">Profilo Caratteriale</p>
+                    <p class="text-sm text-stone-800 font-medium leading-relaxed">${c.personality}</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm mb-6">
+                    <div class="bg-white p-3.5 rounded-2xl border border-amber-100">
+                        <span class="font-bold text-stone-900 block mb-0.5">👃 Profumo</span>
+                        <span class="text-stone-600">${c.aroma}</span>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border border-amber-100">
+                        <span class="font-bold text-stone-900 block mb-0.5">🔪 Consistenza</span>
+                        <span class="text-stone-600">${c.texture}</span>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border border-amber-100">
+                        <span class="font-bold text-stone-900 block mb-0.5">👅 Gusto</span>
+                        <span class="text-stone-600">${c.taste}</span>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border border-amber-100">
+                        <span class="font-bold text-stone-900 block mb-0.5">🍷 Abbinamento</span>
+                        <span class="text-stone-600">${c.pairing}</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="openPolaroidStudio(${c.id})"
+                        class="flex-1 px-5 py-3.5 rounded-2xl bg-butter-400 hover:bg-butter-500 text-stone-950 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                        <span>📸</span>
+                        <span>Crea Polaroid con questo formaggio</span>
+                    </button>
+                    <button onclick="closeCheeseModal()"
+                        class="px-5 py-3.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-sm transition-colors">
+                        Chiudi
+                    </button>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCheeseModal() {
+            const modal = document.getElementById('cheese-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* ============================================================================
+           10. HANDLER INTERATTIVI (FILTRI, STUDIO POLAROID, FOTO)
+           ============================================================================ */
+        function updateDbSearch(val) {
+            state.dbSearch = val;
+            render(true, 'db-search-input');
+        }
+
+        function updateDbRegion(val) {
+            state.dbRegionFilter = val;
+            render();
+        }
+
+        function updateDbVerdict(val) {
+            state.dbVerdictFilter = val;
+            render();
+        }
+
+        function updatePolaroidSearch(val) {
+            state.polaroidSearch = val;
+            render(true, 'polaroid-cheese-search');
+        }
+
+        function selectManualCheese(cheeseId) {
+            const found = CHEESES.find(c => c.id === cheeseId);
+            if (!found) return;
+            state.matchedCheese = found;
+            state.selectedVerdict = found.verdict;
+            render();
+        }
+
+        function pickRandomCheeseForPolaroid() {
+            const random = CHEESES[Math.floor(Math.random() * CHEESES.length)];
+            state.matchedCheese = random;
+            state.selectedVerdict = random.verdict;
+            showToast(`🎲 Abbinato a: ${random.name}!`);
+            render();
+        }
+
+        function updatePersonName(val) {
+            state.personName = val;
+            drawShareCard();
+        }
+
+        function setCardVerdict(verdictKey) {
+            state.selectedVerdict = verdictKey;
+            render();
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    state.uploadedImage = img;
+                    render();
+                    showToast('📷 Foto caricata sulla Polaroid!');
+                };
+                img.onerror = function () {
+                    showToast('Impossibile leggere questa immagine.', 'error');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto() {
+            state.uploadedImage = null;
+            render();
+        }
+
+        /* ============================================================================
+           11. RENDERING CANVAS POLAROID (1080×1350 PNG) + DOWNLOAD & SHARE
+           ============================================================================ */
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+            const words = String(text || '').split(/\s+/);
+            const lines = [];
+            let currentLine = '';
+
+            for (let i = 0; i < words.length; i++) {
+                const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+                if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            if (currentLine) lines.push(currentLine);
+
+            const finalLines = lines.slice(0, maxLines);
+            if (lines.length > maxLines && finalLines.length > 0) {
+                let last = finalLines[finalLines.length - 1];
+                while (ctx.measureText(last + '…').width > maxWidth && last.length > 0) {
+                    last = last.slice(0, -1);
+                }
+                finalLines[finalLines.length - 1] = last.trim() + '…';
+            }
+
+            finalLines.forEach((line, idx) => {
+                ctx.fillText(line, x, y + idx * lineHeight);
+            });
+            return finalLines.length;
+        }
+
+        function drawShareCard() {
+            const canvas = document.getElementById('share-canvas');
+            if (!canvas || !state.matchedCheese) return;
+            const ctx = canvas.getContext('2d');
+            const c = state.matchedCheese;
+            const activeVerdict = state.selectedVerdict || c.verdict;
+            const vCfg = VERDICTS[activeVerdict] || VERDICTS["smells like"];
+
+            const W = 1080;
+            const H = 1350;
+
+            // 1. Sfondo caldo stile carta Polaroid artigianale
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#FFFDF7');
+            bgGrad.addColorStop(1, '#F9EED4');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Cornice decorativa sottile
+            ctx.strokeStyle = '#E7D5B4';
+            ctx.lineWidth = 6;
+            roundRect(ctx, 28, 28, W - 56, H - 56, 40);
+            ctx.stroke();
+
+            // 2. Intestazione brand discreta
+            ctx.fillStyle = '#9E3E26';
+            ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🧀  CASEUS MATCH  •  CHE FORMAGGIO SEI?', W / 2, 86);
+
+            // 3. Riquadro Foto (centrato 880x550)
+            const photoX = 100;
+            const photoY = 116;
+            const photoW = 880;
+            const photoH = 550;
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(41, 37, 36, 0.14)';
+            ctx.shadowBlur = 24;
+            ctx.shadowOffsetY = 10;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, photoX - 16, photoY - 16, photoW + 32, photoH + 32, 34);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            roundRect(ctx, photoX, photoY, photoW, photoH, 24);
+            ctx.clip();
+
+            if (state.uploadedImage) {
+                const img = state.uploadedImage;
+                const imgRatio = img.width / img.height;
+                const boxRatio = photoW / photoH;
+                let drawW, drawH, offsetX, offsetY;
+                if (imgRatio > boxRatio) {
+                    drawH = photoH;
+                    drawW = img.width * (photoH / img.height);
+                    offsetX = photoX - (drawW - photoW) / 2;
+                    offsetY = photoY;
+                } else {
+                    drawW = photoW;
+                    drawH = img.height * (photoW / img.width);
+                    offsetX = photoX;
+                    offsetY = photoY - (drawH - photoH) / 2;
+                }
+                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+            } else {
+                // Placeholder caldo elegante se non è stata caricata nessuna foto
+                const phGrad = ctx.createLinearGradient(photoX, photoY, photoX + photoW, photoY + photoH);
+                phGrad.addColorStop(0, '#FEF3C7');
+                phGrad.addColorStop(1, '#FDE68A');
+                ctx.fillStyle = phGrad;
+                ctx.fillRect(photoX, photoY, photoW, photoH);
+
+                ctx.fillStyle = '#9E3E26';
+                ctx.font = '130px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🧀', W / 2, photoY + 280);
+
+                ctx.fillStyle = '#78350F';
+                ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('Carica una foto per personalizzare la Polaroid', W / 2, photoY + 365);
+            }
+            ctx.restore();
+
+            // 4. Nome Persona
+            const displayName = state.personName.trim() || 'Il Tuo Nome';
+            ctx.fillStyle = '#292524';
+            ctx.font = '800 56px "Fraunces", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(displayName, W / 2, 746, W - 120);
+
+            // 5. Pillola Frase Ironica (IT / EN)
+            const verdictText = getVerdictLabel(activeVerdict);
+            const pillW = Math.max(400, Math.min(760, verdictText.length * 25 + 170));
+            const pillH = 66;
+            const pillX = (W - pillW) / 2;
+            const pillY = 772;
+
+            ctx.fillStyle = vCfg.hexBg;
+            roundRect(ctx, pillX, pillY, pillW, pillH, 33);
+            ctx.fill();
+
+            ctx.fillStyle = vCfg.hexText;
+            ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${vCfg.emoji}  ${verdictText}`, W / 2, pillY + 44, pillW - 44);
+
+            // 6. Nome Formaggio
+            ctx.fillStyle = '#7D2F1C';
+            ctx.font = '800 60px "Fraunces", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(c.name, W / 2, 912, W - 120);
+
+            // 7. Origine & Latte
+            ctx.fillStyle = '#78716C';
+            ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(`${formatOrigin(c.origin)}  •  ${c.milk}  •  ${c.aging}`, W / 2, 954, W - 120);
+
+            // 8. Box Sunto Caratteristiche (Profilo Persona & Note del Formaggio)
+            const boxX = 84;
+            const boxY = 984;
+            const boxW = W - 168;
+            const boxH = 264;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.strokeStyle = '#E7D5B4';
+            ctx.lineWidth = 3;
+            roundRect(ctx, boxX, boxY, boxW, boxH, 28);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Sunto caratteriale della persona
+            ctx.fillStyle = '#9E3E26';
+            ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PROFILO CARATTERIALE & ORGANOLETTICO', W / 2, boxY + 38);
+
+            ctx.fillStyle = '#292524';
+            ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+            wrapCanvasText(ctx, `“${c.personality}”`, W / 2, boxY + 76, boxW - 64, 32, 3);
+
+            // Linea divisoria sottile
+            ctx.strokeStyle = '#F3E5C8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(boxX + 48, boxY + 180);
+            ctx.lineTo(boxX + boxW - 48, boxY + 180);
+            ctx.stroke();
+
+            // Note di gusto e profumo
+            ctx.fillStyle = '#57534E';
+            ctx.font = '600 21px "Plus Jakarta Sans", sans-serif';
+            wrapCanvasText(ctx, `👅 Gusto: ${c.taste}  •  👃 Profumo: ${c.aroma}`, W / 2, boxY + 214, boxW - 64, 28, 2);
+
+            // 9. Crediti discreti in fondo
+            ctx.fillStyle = '#A8A29E';
+            ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Un\'idea di Nicola Cavani e Diletta Tavoni', W / 2, 1296);
+
+            // Renderizza l'SVG del formaggio come badge circolare nell'angolo in basso a destra della foto
+            try {
+                const svgMarkup = renderCheeseSVG(c, "");
+                const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(svgBlob);
+                const badgeImg = new Image();
+                badgeImg.onload = function () {
+                    const bx = photoX + photoW - 92;
+                    const by = photoY + photoH - 92;
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(41,37,36,0.22)';
+                    ctx.shadowBlur = 16;
+                    ctx.fillStyle = '#FFFDF7';
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 76, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 5;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.drawImage(badgeImg, bx - 58, by - 38, 116, 75);
+                    URL.revokeObjectURL(url);
+                };
+                badgeImg.src = url;
+            } catch (err) {
+                console.warn('Badge SVG non renderizzato su canvas:', err);
+            }
+        }
+
+        function downloadCard() {
+            try {
+                const canvas = document.getElementById('share-canvas');
+                if (!canvas || !state.matchedCheese) return;
+                const link = document.createElement('a');
+                const safeName = (state.personName.trim() || 'caseus-match').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                link.download = `${safeName}-${state.matchedCheese.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('⬇️ Card PNG scaricata!');
+            } catch (err) {
+                console.error(err);
+                showToast('Errore durante il download della card.', 'error');
+            }
+        }
+
+        async function shareCard() {
+            const canvas = document.getElementById('share-canvas');
+            if (!canvas || !state.matchedCheese) return;
+            const name = state.personName.trim() || 'Io';
+            const verdict = getVerdictLabel(state.selectedVerdict || state.matchedCheese.verdict);
+            const text = `${name} ${verdict} ${state.matchedCheese.name}! 🧀 Scopri che formaggio sei su Caseus Match!`;
+
+            try {
+                if (navigator.share) {
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    const file = blob ? new File([blob], 'caseus-match.png', { type: 'image/png' }) : null;
+                    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ title: 'Caseus Match', text, files: [file] });
+                        return;
+                    }
+                    await navigator.share({ title: 'Caseus Match', text });
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+
+            // Fallback: copia il testo negli appunti con execCommand
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('📋 Testo copiato! Scarica la PNG per allegare l\'immagine.');
+            } catch (err) {
+                showToast('Usa il pulsante Scarica PNG per condividere la tua card!');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* ============================================================================
+           12. RENDER PRINCIPALE E AVVIO
+           ============================================================================ */
+        function render(preserveFocus = false, focusId = null) {
+            const root = document.getElementById('app-root');
+            if (!root) return;
+
+            let selectionStart = null;
+            if (preserveFocus && focusId) {
+                const activeEl = document.getElementById(focusId);
+                if (activeEl) selectionStart = activeEl.selectionStart;
+            }
+
+            if (state.view === 'home') {
+                root.innerHTML = renderHome();
+            } else if (state.view === 'quiz') {
+                root.innerHTML = renderQuiz();
+            } else if (state.view === 'result') {
+                root.innerHTML = renderResult();
+                requestAnimationFrame(() => drawShareCard());
+            } else if (state.view === 'polaroid') {
+                root.innerHTML = renderPolaroidView();
+                requestAnimationFrame(() => drawShareCard());
+            } else if (state.view === 'database') {
+                root.innerHTML = renderDatabase();
+            }
+
+            updateNavbarHighlight();
+
+            if (preserveFocus && focusId) {
+                const el = document.getElementById(focusId);
+                if (el) {
+                    el.focus();
+                    if (selectionStart !== null) {
+                        el.setSelectionRange(selectionStart, selectionStart);
+                    }
+                }
+            }
+        }
+
+        window.onload = function () {
+            render();
+        };
+    </script>
+</body>
+</html>
