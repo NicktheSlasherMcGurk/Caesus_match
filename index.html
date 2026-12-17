@@ -414,354 +414,532 @@
             selectedVerdict: CHEESES[0].verdict,
             verdictLang: 'it',         // 'it' | 'en'
             polaroidSearch: '',
+            polaroidFormat: 'auto',    // 'auto' | 'portrait' | 'square' | 'landscape'
+            polaroidFit: 'cover',      // 'cover' | 'contain'
+            polaroidTheme: 'crema',    // 'crema' | 'bistro' | 'salvia' | 'notte'
+            polaroidDecor: true,       // nastro washi, angolini foto, timbro e scintille
+            polaroidPosX: 0.5,         // posizione orizzontale ritaglio foto (0..1)
+            polaroidPosY: 0.5,         // posizione verticale ritaglio foto (0..1)
             dbSearch: '',
             dbRegionFilter: 'all',
             dbVerdictFilter: 'all'
         };
 
         /* ============================================================================
-           5. GENERATORE DI ILLUSTRAZIONI SVG PERSONALIZZATE PER OGNI FORMAGGIO
+           5. ILLUSTRAZIONI SVG PERSONALIZZATE PER OGNI FORMAGGIO (15 FORME)
            ============================================================================ */
-        function renderCheeseSVG(cheese, sizeClass = "w-28 h-20") {
-            const r = cheese.rind || "#D97706";
-            const p = cheese.paste || "#FDE68A";
-            const uid = `ch_${cheese.id}_${Math.floor(Math.random() * 100000)}`;
-            let inner = "";
+        let _cheeseSvgSeq = 0;
 
-            switch (cheese.shape) {
-                case "wedge_hard":
-                    inner = `
-                        <ellipse cx="100" cy="116" rx="74" ry="11" fill="#000" opacity="0.09"/>
-                        <!-- Crosta esterna destra -->
-                        <path d="M 164 46 L 164 98 Q 164 106 156 108 L 36 108 L 36 86 Z" fill="${r}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Faccia frontale pasta -->
-                        <path d="M 32 72 L 154 62 L 154 108 L 32 108 Z" fill="${p}" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Piano superiore -->
-                        <path d="M 32 72 L 116 32 Q 146 38 164 46 L 154 62 Z" fill="${p}" filter="brightness(1.06)" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Bordo crosta superiore -->
-                        <path d="M 116 32 Q 146 38 164 46 L 164 56 Q 146 48 116 41 Z" fill="${r}" opacity="0.88"/>
-                        <!-- Cristalli di tirosina -->
-                        <circle cx="66" cy="88" r="2.2" fill="#FFF" opacity="0.9"/>
-                        <circle cx="94" cy="82" r="2.5" fill="#FFF" opacity="0.85"/>
-                        <circle cx="122" cy="92" r="2" fill="#FFF" opacity="0.85"/>
-                        <circle cx="136" cy="76" r="1.8" fill="#FFF" opacity="0.8"/>
-                        <circle cx="80" cy="98" r="1.6" fill="#D97706" opacity="0.35"/>
-                    `;
-                    break;
+        // Schiarisce o scurisce un colore esadecimale per creare sfumature 3D coerenti
+        function shadeHex(hex, percent) {
+            try {
+                const clean = String(hex || '#D97706').replace('#', '');
+                if (clean.length !== 6) return hex || '#D97706';
+                const num = parseInt(clean, 16);
+                let r = (num >> 16) + Math.round(255 * percent);
+                let g = ((num >> 8) & 0x00FF) + Math.round(255 * percent);
+                let b = (num & 0x0000FF) + Math.round(255 * percent);
+                r = Math.max(0, Math.min(255, r));
+                g = Math.max(0, Math.min(255, g));
+                b = Math.max(0, Math.min(255, b));
+                return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+            } catch (_) {
+                return hex || '#D97706';
+            }
+        }
 
-                case "wedge_swiss":
-                    inner = `
-                        <ellipse cx="100" cy="116" rx="74" ry="11" fill="#000" opacity="0.09"/>
-                        <path d="M 32 70 L 156 60 L 156 108 L 32 108 Z" fill="${p}" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 32 70 L 118 30 Q 148 38 164 48 L 156 60 Z" fill="${p}" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 156 60 L 164 48 L 164 96 L 156 108 Z" fill="${r}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Buchi tipici svizzeri -->
-                        <circle cx="72" cy="90" r="9" fill="#D97706" opacity="0.38"/>
-                        <circle cx="70" cy="88" r="7" fill="#B45309" opacity="0.28"/>
-                        <circle cx="116" cy="84" r="11" fill="#D97706" opacity="0.38"/>
-                        <circle cx="114" cy="82" r="8.5" fill="#B45309" opacity="0.28"/>
-                        <circle cx="138" cy="98" r="5" fill="#D97706" opacity="0.35"/>
-                        <ellipse cx="104" cy="52" rx="9" ry="4.5" fill="#D97706" opacity="0.32"/>
-                        <ellipse cx="132" cy="48" rx="6" ry="3" fill="#D97706" opacity="0.32"/>
-                    `;
-                    break;
+        // Genera un'illustrazione SVG nitida e proporzionata per ciascuno degli 80 formaggi
+        function renderCheeseSVG(cheese, className = "w-32 h-24") {
+            const c = cheese || {};
+            const rind = c.rind || '#D97706';
+            const paste = c.paste || '#FDE68A';
+            const shape = c.shape || 'wedge_hard';
+            const rindLight = shadeHex(rind, 0.14);
+            const rindDark = shadeHex(rind, -0.20);
+            const pasteLight = shadeHex(paste, 0.08);
+            const pasteDark = shadeHex(paste, -0.10);
+            const strokeCol = '#5C3A21';
+            const uid = 'cz' + (c.id || 0) + '_' + (++_cheeseSvgSeq);
+            const clsAttr = className ? ` class="${escapeHtml(className)}"` : '';
+            const labelAttr = ` role="img" aria-label="${escapeHtml(c.name || 'Formaggio')}"`;
 
-                case "wedge_blue":
-                    inner = `
-                        <ellipse cx="100" cy="116" rx="72" ry="11" fill="#000" opacity="0.09"/>
-                        <path d="M 34 68 L 154 58 L 154 108 L 34 108 Z" fill="${p}" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 34 68 L 114 30 Q 144 36 164 46 L 154 58 Z" fill="${p}" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 154 58 L 164 46 L 164 96 L 154 108 Z" fill="${r}" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Venature erborinate blu-verdi -->
-                        <path d="M 54 104 Q 62 90 74 84 T 94 74" fill="none" stroke="#1E4E68" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
-                        <path d="M 86 106 Q 100 94 108 82 T 134 72" fill="none" stroke="#2B6777" stroke-width="2.8" stroke-linecap="round" opacity="0.78"/>
-                        <path d="M 118 104 Q 128 92 142 88" fill="none" stroke="#1E3A5F" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
-                        <circle cx="68" cy="94" r="3" fill="#1E4E68" opacity="0.75"/>
-                        <circle cx="116" cy="76" r="2.5" fill="#2B6777" opacity="0.75"/>
-                        <path d="M 78 56 Q 98 48 118 46" fill="none" stroke="#1E4E68" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
-                    `;
-                    break;
+            let defs = '';
+            let body = '';
 
-                case "wedge_ash":
-                    inner = `
-                        <ellipse cx="100" cy="116" rx="72" ry="11" fill="#000" opacity="0.09"/>
-                        <path d="M 34 68 L 154 58 L 154 108 L 34 108 Z" fill="${p}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 34 68 L 114 30 Q 144 36 164 46 L 154 58 Z" fill="${p}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 154 58 L 164 46 L 164 96 L 154 108 Z" fill="${r}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Linea iconica di carbone vegetale -->
-                        <path d="M 34 88 Q 94 84 154 82" fill="none" stroke="#292524" stroke-width="4.5" stroke-linecap="round"/>
-                        <path d="M 34 88 Q 94 84 154 82" fill="none" stroke="#57534E" stroke-width="1.5" stroke-dasharray="4 3"/>
-                    `;
-                    break;
+            if (shape === 'wheel_bloomy' || shape === 'wheel_washed') {
+                // Proiezione 3D ortografica esatta: entrambe le facce del taglio si incontrano al centro (Tc->Bc)
+                const isBloomy = shape === 'wheel_bloomy';
+                const cx = 100, cyTop = 48, cyBot = 82, rx = 60, ry = 23;
+                const rad = deg => (deg * Math.PI) / 180;
+                const pt = (theta, y0) => ({
+                    x: +(cx + rx * Math.cos(theta)).toFixed(1),
+                    y: +(y0 + ry * Math.sin(theta)).toFixed(1)
+                });
+                const t1 = rad(22);
+                const t2 = rad(112);
+                const At = pt(t1, cyTop), Ab = pt(t1, cyBot);
+                const Bt = pt(t2, cyTop), Bb = pt(t2, cyBot);
+                const Lt = { x: cx - rx, y: cyTop }, Lb = { x: cx - rx, y: cyBot };
+                const Rt = { x: cx + rx, y: cyTop }, Rb = { x: cx + rx, y: cyBot };
+                const wheelOutline = isBloomy ? shadeHex(rind, -0.34) : shadeHex(rind, -0.38);
 
-                case "wheel_bloomy":
-                case "wheel_washed":
-                    // Proiezione 3D ortografica esatta: cilindro con fetta tagliata sul quadrante anteriore destro
-                    // Centro ellisse superiore (96, 62), rx=58, ry=22, altezza parete h=36
-                    // Taglio tra angolo A = 18° (x=151, y=69) e angolo B = 78° (x=108, y=83.5)
-                    inner = `
-                        <defs>
-                            <linearGradient id="rind_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" stop-color="${r}"/>
-                                <stop offset="55%" stop-color="${r}"/>
-                                <stop offset="100%" stop-color="#000" stop-opacity="0.22"/>
-                            </linearGradient>
-                            <linearGradient id="top_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#FFF" stop-opacity="0.28"/>
-                                <stop offset="100%" stop-color="#000" stop-opacity="0.06"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="98" cy="108" rx="64" ry="15" fill="#000" opacity="0.11"/>
+                defs = `
+                    <linearGradient id="${uid}_top" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${rindLight}"/>
+                        <stop offset="100%" stop-color="${rind}"/>
+                    </linearGradient>
+                    <linearGradient id="${uid}_wallL" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="${rindDark}"/>
+                        <stop offset="65%" stop-color="${rind}"/>
+                        <stop offset="100%" stop-color="${rindDark}"/>
+                    </linearGradient>
+                    <linearGradient id="${uid}_pasteR" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="${pasteLight}"/>
+                        <stop offset="100%" stop-color="${paste}"/>
+                    </linearGradient>
+                    <linearGradient id="${uid}_pasteL" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${paste}"/>
+                        <stop offset="100%" stop-color="${pasteDark}"/>
+                    </linearGradient>
+                `;
 
-                        <!-- Parete cilindrica esterna continua (da sinistra fino al bordo B del taglio) -->
-                        <path d="M 38 62 L 38 98 A 58 22 0 0 0 108 119.5 L 108 83.5 A 58 22 0 0 1 38 62 Z"
-                              fill="${r}" stroke="#78350F" stroke-width="1.8" stroke-linejoin="round"/>
-                        <!-- Leggero tratto parete destra dietro il taglio (da 0° a 18°) -->
-                        <path d="M 154 62 L 154 98 A 58 22 0 0 1 151 105 L 151 69 A 58 22 0 0 0 154 62 Z"
-                              fill="${r}" stroke="#78350F" stroke-width="1.8" stroke-linejoin="round"/>
-                        <!-- Ombreggiatura morbida sulla parete cilindrica -->
-                        <path d="M 38 62 L 38 98 A 58 22 0 0 0 108 119.5 L 108 83.5 A 58 22 0 0 1 38 62 Z"
-                              fill="#000" opacity="0.10"/>
-
-                        <!-- Faccia interna 1 (dal centro 96,62 al bordo A 151,69) - illuminata -->
-                        <polygon points="96,62 151,69 151,105 96,98"
-                                 fill="${p}" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
-                        <!-- Faccia interna 2 (dal centro 96,62 al bordo B 108,83.5) - leggermente in ombra -->
-                        <polygon points="96,62 108,83.5 108,119.5 96,98"
-                                 fill="${p}" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
-                        <polygon points="96,62 108,83.5 108,119.5 96,98"
-                                 fill="#78350F" opacity="0.15"/>
-
-                        <!-- Piano superiore della forma (arco grande da B a A passando per sinistra/dietro) -->
-                        <path d="M 96 62 L 108 83.5 A 58 22 0 1 1 151 69 Z"
-                              fill="${r}" stroke="#78350F" stroke-width="1.8" stroke-linejoin="round"/>
-                        <path d="M 96 62 L 108 83.5 A 58 22 0 1 1 151 69 Z"
-                              fill="url(#top_${uid})"/>
-
-                        <!-- Riflesso curvo elegante sul top -->
-                        <path d="M 52 54 A 46 15 0 0 1 124 47" fill="none" stroke="#FFF" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
-
-                        <!-- Dettagli sulla pasta tagliata -->
-                        <circle cx="122" cy="83" r="2.2" fill="#D97706" opacity="0.32"/>
-                        <circle cx="138" cy="91" r="1.8" fill="#D97706" opacity="0.28"/>
-                        <circle cx="102" cy="94" r="1.6" fill="#D97706" opacity="0.25"/>
-                    `;
-                    break;
-
-                case "casu_marzu":
-                    // Forma rustica di pecorino sardo con calotta scoperchiata di lato, cuore cremoso dorato e coltellino spalmabile
-                    inner = `
-                        <ellipse cx="96" cy="112" rx="64" ry="13" fill="#000" opacity="0.11"/>
-                        <!-- Corpo cilindrico rustico del pecorino -->
-                        <path d="M 42 62 L 42 98 C 42 112 150 112 150 98 L 150 62 Z" fill="${r}" stroke="#78350F" stroke-width="2"/>
-                        <path d="M 42 62 L 42 98 C 42 112 150 112 150 98 L 150 62 Z" fill="#000" opacity="0.12"/>
-                        <!-- Bordo superiore della forma scoperchiata -->
-                        <ellipse cx="96" cy="62" rx="54" ry="18" fill="${r}" stroke="#78350F" stroke-width="2"/>
-                        <!-- Cuore cremoso spalmabile dorato -->
-                        <ellipse cx="96" cy="63" rx="44" ry="13" fill="${p}" stroke="#B45309" stroke-width="1.5"/>
-                        <path d="M 64 63 Q 82 55 98 63 T 128 61" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-                        <path d="M 74 68 Q 94 62 116 68" fill="none" stroke="#FFF" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
-                        <!-- Calotta/coperchio appoggiata di lato -->
-                        <ellipse cx="152" cy="92" rx="22" ry="9" transform="rotate(-24 152 92)" fill="${r}" stroke="#78350F" stroke-width="1.8"/>
-                        <ellipse cx="151" cy="94" rx="17" ry="6" transform="rotate(-24 151 94)" fill="${p}" opacity="0.9"/>
-                        <!-- Coltellino da spalmare infilato nella crema -->
-                        <path d="M 102 62 L 128 34 L 135 40 L 109 65 Z" fill="#E7E5E4" stroke="#57534E" stroke-width="1.6" stroke-linejoin="round"/>
-                        <path d="M 127 35 L 146 18 C 149 15 154 20 151 23 L 134 40 Z" fill="#9A3412" stroke="#57534E" stroke-width="1.6"/>
-                    `;
-                    break;
-
-                case "creamy_pot":
-                    // Ciotola in ceramica smaltata con piedino, montagnola di crema vellutata e cucchiaino
-                    inner = `
-                        <defs>
-                            <linearGradient id="bowl_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" stop-color="#F5F5F4"/>
-                                <stop offset="55%" stop-color="#E7E5E4"/>
-                                <stop offset="100%" stop-color="#D6D3D1"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="100" cy="116" rx="54" ry="10" fill="#000" opacity="0.10"/>
-                        <!-- Cucchiaino appoggiato sul bordo destro -->
-                        <path d="M 128 58 L 158 26 C 162 22 167 27 163 31 L 135 63 Z" fill="#CBD5E1" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round"/>
-                        <!-- Piedino della ciotola -->
-                        <path d="M 74 106 L 126 106 L 122 114 Q 100 118 78 114 Z" fill="#D6D3D1" stroke="#78716C" stroke-width="1.8"/>
-                        <!-- Corpo della ciotola -->
-                        <path d="M 44 64 C 44 102 68 110 100 110 C 132 110 156 102 156 64 Z" fill="url(#bowl_${uid})" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Fascia decorativa calda sulla ceramica -->
-                        <path d="M 48 76 Q 100 86 152 76" fill="none" stroke="#C25236" stroke-width="3" opacity="0.65"/>
-                        <!-- Riflesso sulla ceramica -->
-                        <path d="M 56 80 Q 60 96 74 102" fill="none" stroke="#FFF" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-                        <!-- Bordo interno della ciotola -->
-                        <ellipse cx="100" cy="64" rx="56" ry="15" fill="#E7E5E4" stroke="#78716C" stroke-width="2"/>
-                        <!-- Montagnola di crema vellutata -->
-                        <path d="M 52 64 C 54 46 74 42 84 44 C 92 32 112 32 120 44 C 134 44 146 50 148 64 C 134 74 66 74 52 64 Z"
-                              fill="${p}" stroke="#D6D3D1" stroke-width="1.8" stroke-linejoin="round"/>
-                        <!-- Morbide onde della crema -->
-                        <path d="M 72 56 Q 88 46 104 54 T 130 56" fill="none" stroke="#E7E5E4" stroke-width="2.5" stroke-linecap="round"/>
-                        <path d="M 84 44 Q 98 37 110 44" fill="none" stroke="#FFF" stroke-width="2.5" stroke-linecap="round"/>
-                    `;
-                    break;
-
-                case "fresh_ball":
-                    inner = `
-                        <ellipse cx="100" cy="112" rx="58" ry="12" fill="#000" opacity="0.09"/>
-                        <!-- Foglia fresca decorativa sotto -->
-                        <path d="M 46 98 Q 36 82 58 84 Q 70 96 46 98 Z" fill="#4F775A" opacity="0.85"/>
-                        <path d="M 152 96 Q 166 80 142 82 Q 132 94 152 96 Z" fill="#65A30D" opacity="0.8"/>
-                        <!-- Sfera di pasta filata / burrata -->
-                        <path d="M 52 78 C 52 46 74 36 100 36 C 126 36 148 46 148 78 C 148 104 128 112 100 112 C 72 112 52 104 52 78 Z"
-                              fill="${p}" stroke="#CBD5E1" stroke-width="2.2"/>
-                        <!-- Nodo superiore tipico della burrata/mozzarella -->
-                        <path d="M 88 38 Q 100 24 112 38 Q 100 44 88 38 Z" fill="${r}" stroke="#CBD5E1" stroke-width="2"/>
-                        <!-- Riflesso lucido porcellanato -->
-                        <path d="M 68 62 Q 76 48 92 48" fill="none" stroke="#FFF" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
-                    `;
-                    break;
-
-                case "square_block":
-                    inner = `
-                        <ellipse cx="100" cy="116" rx="68" ry="11" fill="#000" opacity="0.09"/>
-                        <!-- Faccia frontale -->
-                        <polygon points="44,58 134,58 134,108 44,108" fill="${p}" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Lato destro -->
-                        <polygon points="134,58 162,38 162,88 134,108" fill="${r}" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- Piano superiore -->
-                        <polygon points="44,58 72,38 162,38 134,58" fill="${r}" opacity="0.85" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M 60 52 L 122 52" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" opacity="0.45"/>
-                        <circle cx="76" cy="82" r="2.2" fill="#B45309" opacity="0.28"/>
-                        <circle cx="108" cy="90" r="2.5" fill="#B45309" opacity="0.25"/>
-                    `;
-                    break;
-
-                case "pear_hanging":
-                    inner = `
-                        <ellipse cx="100" cy="116" rx="44" ry="9" fill="#000" opacity="0.09"/>
-                        <!-- Cordino di rafia -->
-                        <path d="M 100 10 L 100 26" stroke="#78350F" stroke-width="2.5" stroke-linecap="round"/>
-                        <!-- Corpo a pera / caciocavallo -->
-                        <path d="M 92 26 C 92 20 108 20 108 26 C 108 34 114 40 116 48 C 134 56 140 74 136 92 C 132 108 118 114 100 114 C 82 114 68 108 64 92 C 60 74 66 56 84 48 C 86 40 92 34 92 26 Z"
-                              fill="${r}" stroke="#78350F" stroke-width="2.2"/>
-                        <!-- Spago stretto sul collo -->
-                        <path d="M 85 45 Q 100 50 115 45" fill="none" stroke="#FEF3C7" stroke-width="3.5" stroke-linecap="round"/>
-                        <!-- Riflesso morbido -->
-                        <path d="M 78 66 Q 74 84 84 98" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round" opacity="0.38"/>
-                    `;
-                    break;
-
-                case "goat_log":
-                    inner = `
-                        <ellipse cx="100" cy="108" rx="64" ry="12" fill="#000" opacity="0.10"/>
-                        <!-- Cilindro orizzontale -->
-                        <path d="M 48 56 L 138 56 A 18 26 0 0 1 138 108 L 48 108 Z" fill="${r}" stroke="#57534E" stroke-width="2"/>
-                        <path d="M 48 56 L 138 56 A 18 26 0 0 1 138 108 L 48 108 Z" fill="#000" opacity="0.08"/>
-                        <!-- Sezione tagliata sinistra -->
-                        <ellipse cx="48" cy="82" rx="18" ry="26" fill="${p}" stroke="#57534E" stroke-width="2"/>
-                        <!-- Puntino pagliuzza / cuore -->
-                        <circle cx="48" cy="82" r="2.2" fill="#A8A29E"/>
-                        <!-- Riflesso -->
-                        <path d="M 68 64 L 128 64" stroke="#FFF" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
-                    `;
-                    break;
-
-                case "pyramid":
-                    inner = `
-                        <ellipse cx="100" cy="114" rx="56" ry="11" fill="#000" opacity="0.11"/>
-                        <!-- Piramide tronca (Valençay) -->
-                        <polygon points="82,34 118,34 148,104 52,104" fill="${r}" stroke="#292524" stroke-width="2" stroke-linejoin="round"/>
-                        <polygon points="118,34 148,104 106,110 100,40" fill="#000" opacity="0.18"/>
-                        <polygon points="82,34 118,34 106,40 76,40" fill="#57534E" stroke="#292524" stroke-width="1.5"/>
-                        <!-- Piccolo taglio che mostra la pasta bianca -->
-                        <polygon points="58,92 84,84 90,104 52,104" fill="${p}" stroke="#44403C" stroke-width="1.8" stroke-linejoin="round"/>
-                    `;
-                    break;
-
-                case "rosette":
-                    inner = `
-                        <ellipse cx="100" cy="114" rx="56" ry="10" fill="#000" opacity="0.09"/>
-                        <!-- Rosette scenografiche Tête de Moine -->
-                        <path d="M 100 32 C 122 28 144 46 138 68 C 154 82 140 108 116 106 C 106 116 86 116 78 104 C 54 106 46 82 62 66 C 54 44 78 28 100 32 Z"
-                              fill="${p}" stroke="${r}" stroke-width="2.4"/>
-                        <path d="M 100 44 C 116 42 128 54 124 68 C 132 78 122 94 108 92 C 98 100 84 96 80 86 C 68 84 66 68 76 58 C 76 46 88 42 100 44 Z"
-                              fill="#FEF9C3" stroke="${r}" stroke-width="1.8"/>
-                        <path d="M 94 64 C 100 58 110 64 106 72 C 102 78 92 76 92 70 C 92 66 96 64 100 66"
-                              fill="none" stroke="${r}" stroke-width="2" stroke-linecap="round"/>
-                    `;
-                    break;
-
-                case "feta_cubes":
-                    inner = `
-                        <ellipse cx="100" cy="114" rx="64" ry="10" fill="#000" opacity="0.09"/>
-                        <!-- Cubo 1 -->
-                        <polygon points="44,68 88,68 88,108 44,108" fill="${p}" stroke="#CBD5E1" stroke-width="2"/>
-                        <polygon points="44,68 58,54 102,54 88,68" fill="#FFF" stroke="#CBD5E1" stroke-width="2"/>
-                        <polygon points="88,68 102,54 102,94 88,108" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="2"/>
-                        <!-- Cubo 2 -->
-                        <polygon points="104,74 146,74 146,110 104,110" fill="${p}" stroke="#CBD5E1" stroke-width="2"/>
-                        <polygon points="104,74 118,60 160,60 146,74" fill="#FFF" stroke="#CBD5E1" stroke-width="2"/>
-                        <polygon points="146,74 160,60 160,96 146,110" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="2"/>
-                        <!-- Foglie di origano -->
-                        <ellipse cx="74" cy="60" rx="5" ry="2.2" transform="rotate(-18 74 60)" fill="#4F775A"/>
-                        <ellipse cx="132" cy="66" rx="4.5" ry="2" transform="rotate(20 132 66)" fill="#4F775A"/>
-                        <circle cx="96" cy="108" r="2.5" fill="#FFF" stroke="#CBD5E1" stroke-width="1"/>
-                    `;
-                    break;
-
-                default:
-                    inner = `
-                        <ellipse cx="100" cy="112" rx="60" ry="10" fill="#000" opacity="0.09"/>
-                        <rect x="46" y="48" width="108" height="58" rx="14" fill="${p}" stroke="${r}" stroke-width="3"/>
-                    `;
+                body = `
+                    <ellipse cx="100" cy="102" rx="68" ry="13" fill="#292524" opacity="0.11"/>
+                    <!-- Parete cilindrica esterna sinistra (180° -> 112°) -->
+                    <path d="M ${Lt.x},${Lt.y} L ${Lb.x},${Lb.y} A ${rx},${ry} 0 0,0 ${Bb.x},${Bb.y} L ${Bt.x},${Bt.y} A ${rx},${ry} 0 0,1 ${Lt.x},${Lt.y} Z"
+                        fill="url(#${uid}_wallL)" stroke="${wheelOutline}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Parete cilindrica esterna destra (0° -> 22°) -->
+                    <path d="M ${Rt.x},${Rt.y} L ${Rb.x},${Rb.y} A ${rx},${ry} 0 0,1 ${Ab.x},${Ab.y} L ${At.x},${At.y} A ${rx},${ry} 0 0,0 ${Rt.x},${Rt.y} Z"
+                        fill="${rindDark}" stroke="${wheelOutline}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Faccia interna sinistra del taglio (più in ombra) -->
+                    <polygon points="${cx},${cyTop} ${Bt.x},${Bt.y} ${Bb.x},${Bb.y} ${cx},${cyBot}"
+                        fill="url(#${uid}_pasteL)" stroke="${wheelOutline}" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Faccia interna destra del taglio (più illuminata) -->
+                    <polygon points="${cx},${cyTop} ${At.x},${At.y} ${Ab.x},${Ab.y} ${cx},${cyBot}"
+                        fill="url(#${uid}_pasteR)" stroke="${wheelOutline}" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Spigolo verticale interno di congiunzione delle due facce -->
+                    <line x1="${cx}" y1="${cyTop}" x2="${cx}" y2="${cyBot}" stroke="${shadeHex(paste, -0.26)}" stroke-width="1.6"/>
+                    <!-- Piccole occhiature naturali sulla pasta tagliata -->
+                    <circle cx="122" cy="69" r="2.2" fill="${shadeHex(paste, -0.18)}" opacity="0.7"/>
+                    <circle cx="139" cy="77" r="1.7" fill="${shadeHex(paste, -0.18)}" opacity="0.65"/>
+                    <circle cx="112" cy="79" r="1.5" fill="${shadeHex(paste, -0.18)}" opacity="0.55"/>
+                    <circle cx="88" cy="80" r="1.9" fill="${shadeHex(paste, -0.22)}" opacity="0.6"/>
+                    <!-- Superficie superiore della forma (22° antiorario -> 112°) -->
+                    <path d="M ${At.x},${At.y} A ${rx},${ry} 0 1,0 ${Bt.x},${Bt.y} L ${cx},${cyTop} Z"
+                        fill="url(#${uid}_top)" stroke="${wheelOutline}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Riflesso curvo morbido sulla crosta superiore -->
+                    <path d="M 55,44 A 46,16 0 0,1 118,31" fill="none" stroke="#FFFFFF" stroke-width="${isBloomy ? '4.5' : '3.2'}" stroke-linecap="round" opacity="${isBloomy ? '0.45' : '0.32'}"/>
+                    ${isBloomy ? `
+                        <ellipse cx="82" cy="41" rx="8" ry="3.2" fill="#FFFFFF" opacity="0.28"/>
+                        <ellipse cx="124" cy="39" rx="6" ry="2.5" fill="#FFFFFF" opacity="0.22"/>
+                    ` : `
+                        <path d="M 48,74 A 52,18 0 0,0 71,92" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.22"/>
+                    `}
+                `;
+            } else if (shape === 'creamy_pot') {
+                // Ciotola in ceramica smaltata con montagnola di crema vellutata e cucchiaino
+                const bowlMain = c.id === 11 ? '#C25236' : c.id === 10 ? '#4F775A' : '#3B6E8C';
+                const bowlLight = shadeHex(bowlMain, 0.22);
+                const bowlDark = shadeHex(bowlMain, -0.22);
+                defs = `
+                    <linearGradient id="${uid}_bowl" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="${bowlDark}"/>
+                        <stop offset="32%" stop-color="${bowlLight}"/>
+                        <stop offset="72%" stop-color="${bowlMain}"/>
+                        <stop offset="100%" stop-color="${bowlDark}"/>
+                    </linearGradient>
+                    <linearGradient id="${uid}_cream" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#FFFFFF"/>
+                        <stop offset="70%" stop-color="${paste}"/>
+                        <stop offset="100%" stop-color="${pasteDark}"/>
+                    </linearGradient>
+                    <linearGradient id="${uid}_spoon" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#F1F5F9"/>
+                        <stop offset="50%" stop-color="#CBD5E1"/>
+                        <stop offset="100%" stop-color="#64748B"/>
+                    </linearGradient>
+                `;
+                body = `
+                    <ellipse cx="98" cy="112" rx="52" ry="9" fill="#292524" opacity="0.11"/>
+                    <!-- Cucchiaino appoggiato sul bordo destro -->
+                    <g transform="rotate(34 134 46)">
+                        <rect x="129" y="10" width="9" height="48" rx="4.5" fill="url(#${uid}_spoon)" stroke="#475569" stroke-width="1.6"/>
+                        <line x1="132" y1="15" x2="132" y2="42" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                    </g>
+                    <!-- Interno posteriore del bordo ciotola -->
+                    <ellipse cx="98" cy="57" rx="59" ry="11" fill="${bowlDark}" stroke="${bowlDark}" stroke-width="2"/>
+                    <!-- Montagnola soffice di crema (Mascarpone / Ricotta / Squacquerone / Labneh) -->
+                    <path d="M 46,56 C 46,42 58,34 72,34 C 77,23 89,18 99,14 C 102,22 115,24 121,34 C 135,34 149,42 150,56 C 142,65 54,65 46,56 Z"
+                        fill="url(#${uid}_cream)" stroke="#D6C7B2" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Morbide onde nella crema -->
+                    <path d="M 65,47 Q 86,38 112,45" fill="none" stroke="${pasteDark}" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+                    <path d="M 80,34 Q 95,28 112,35" fill="none" stroke="${pasteDark}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+                    <path d="M 59,49 Q 72,41 85,42" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+                    ${c.id === 44 ? `
+                        <circle cx="76" cy="40" r="2.1" fill="#16A34A" opacity="0.85"/>
+                        <circle cx="108" cy="36" r="1.9" fill="#15803D" opacity="0.85"/>
+                        <circle cx="94" cy="49" r="2" fill="#22C55E" opacity="0.8"/>
+                        <circle cx="122" cy="46" r="1.8" fill="#16A34A" opacity="0.8"/>
+                    ` : ''}
+                    <!-- Piedino in ceramica della ciotola -->
+                    <path d="M 73,99 L 70,108 Q 98,116 126,108 L 123,99 Z" fill="${bowlDark}" stroke="${shadeHex(bowlMain, -0.35)}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Corpo bombato della ciotola -->
+                    <path d="M 38,57 C 39,92 61,105 98,105 C 135,105 157,92 158,57 Q 98,70 38,57 Z"
+                        fill="url(#${uid}_bowl)" stroke="${shadeHex(bowlMain, -0.35)}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Fascia decorativa calda -->
+                    <path d="M 43,75 Q 98,87 153,75" fill="none" stroke="#FEF3C7" stroke-width="3.2" opacity="0.55"/>
+                    <!-- Labbro smaltato anteriore -->
+                    <path d="M 36,56 Q 98,70 160,56 Q 159,63 98,71 Q 37,63 36,56 Z"
+                        fill="#FFFDF7" stroke="${shadeHex(bowlMain, -0.35)}" stroke-width="1.8"/>
+                    <!-- Riflesso verticale lucido sulla ceramica -->
+                    <path d="M 54,67 C 55,80 61,90 69,95" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.38"/>
+                `;
+            } else if (shape === 'casu_marzu') {
+                // Pecorino sardo rustico con calotta scoperchiata di lato, cuore cremoso e coltellino
+                defs = `
+                    <linearGradient id="${uid}_rind" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="${rindDark}"/>
+                        <stop offset="35%" stop-color="${rindLight}"/>
+                        <stop offset="100%" stop-color="${rindDark}"/>
+                    </linearGradient>
+                    <radialGradient id="${uid}_core" cx="45%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#FFFBEB"/>
+                        <stop offset="60%" stop-color="${paste}"/>
+                        <stop offset="100%" stop-color="#EAB308"/>
+                    </radialGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="108" rx="70" ry="12" fill="#292524" opacity="0.11"/>
+                    <!-- Calotta superiore tagliata e appoggiata sul fianco destro -->
+                    <g transform="translate(148 82) rotate(52)">
+                        <ellipse cx="0" cy="4" rx="28" ry="11" fill="${rindDark}" stroke="${strokeCol}" stroke-width="1.8"/>
+                        <ellipse cx="0" cy="0" rx="28" ry="10" fill="${rind}" stroke="${strokeCol}" stroke-width="1.8"/>
+                        <ellipse cx="0" cy="0" rx="21" ry="6.5" fill="${paste}" opacity="0.9"/>
+                    </g>
+                    <!-- Corpo cilindrico rustico del pecorino sardo -->
+                    <path d="M 38,53 L 38,89 A 48,16 0 0,0 134,89 L 134,53 Z"
+                        fill="url(#${uid}_rind)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Texture rustica sulla crosta -->
+                    <path d="M 46,69 Q 62,74 78,70" fill="none" stroke="${rindDark}" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+                    <path d="M 92,82 Q 112,86 124,80" fill="none" stroke="${rindDark}" stroke-width="1.8" stroke-linecap="round" opacity="0.45"/>
+                    <path d="M 52,88 Q 66,93 80,91" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.22"/>
+                    <!-- Bordo superiore spessore crosta -->
+                    <ellipse cx="86" cy="53" rx="48" ry="16" fill="${rindLight}" stroke="${strokeCol}" stroke-width="2.2"/>
+                    <!-- Cuore cremoso dorato esposto -->
+                    <ellipse cx="86" cy="53" rx="40" ry="12" fill="url(#${uid}_core)" stroke="#B45309" stroke-width="1.6"/>
+                    <path d="M 60,52 Q 82,46 112,54" fill="none" stroke="#FEF9C3" stroke-width="2.8" stroke-linecap="round" opacity="0.9"/>
+                    <circle cx="72" cy="56" r="2.2" fill="#CA8A04" opacity="0.45"/>
+                    <circle cx="101" cy="49" r="2" fill="#CA8A04" opacity="0.4"/>
+                    <circle cx="90" cy="57" r="1.6" fill="#B45309" opacity="0.35"/>
+                    <!-- Coltellino spalmabile in legno -->
+                    <g transform="translate(86 50) rotate(-32)">
+                        <path d="M -2,-6 L 2,-6 L 3,12 L -3,12 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.4"/>
+                        <path d="M -2.5,3 Q 0,0 2.5,3 L 2.5,8 L -2.5,8 Z" fill="${paste}" opacity="0.95"/>
+                        <rect x="-4.5" y="-32" width="9" height="27" rx="4.5" fill="#9A3412" stroke="${strokeCol}" stroke-width="1.6"/>
+                        <circle cx="0" cy="-24" r="1.4" fill="#FDE68A"/>
+                        <circle cx="0" cy="-14" r="1.4" fill="#FDE68A"/>
+                    </g>
+                `;
+            } else if (shape === 'wedge_blue') {
+                defs = `
+                    <linearGradient id="${uid}_p" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${pasteLight}"/>
+                        <stop offset="100%" stop-color="${pasteDark}"/>
+                    </linearGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="105" rx="64" ry="11" fill="#292524" opacity="0.11"/>
+                    <!-- Dorso crosta -->
+                    <polygon points="140,34 160,46 160,92 140,86" fill="${rind}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Superficie superiore triangolare -->
+                    <polygon points="40,66 140,34 160,46" fill="${pasteLight}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Faccia principale con venature erborinate blu-verdi -->
+                    <polygon points="40,66 160,46 160,92 40,96" fill="url(#${uid}_p)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <path d="M 65,68 Q 78,76 74,88 M 92,60 Q 102,72 114,76 M 126,56 Q 124,71 138,81 M 106,82 Q 119,83 128,90 M 142,50 Q 146,62 153,67"
+                        fill="none" stroke="#334E7B" stroke-width="2.6" stroke-linecap="round" opacity="0.82"/>
+                    <path d="M 79,73 Q 88,71 95,78 M 114,76 L 122,68 M 136,78 L 148,74"
+                        fill="none" stroke="#4F775A" stroke-width="1.9" stroke-linecap="round" opacity="0.72"/>
+                    <circle cx="88" cy="83" r="1.8" fill="#334E7B" opacity="0.6"/>
+                    <circle cx="131" cy="64" r="1.6" fill="#4F775A" opacity="0.6"/>
+                `;
+            } else if (shape === 'wedge_swiss') {
+                defs = `
+                    <linearGradient id="${uid}_p" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="${pasteLight}"/>
+                        <stop offset="100%" stop-color="${pasteDark}"/>
+                    </linearGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="105" rx="64" ry="11" fill="#292524" opacity="0.11"/>
+                    <polygon points="36,68 136,30 162,48 56,82" fill="${pasteLight}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="136,30 162,48 162,88 136,72" fill="${rind}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="36,68 162,48 162,88 36,100" fill="url(#${uid}_p)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Grandi occhi caratteristici -->
+                    <circle cx="72" cy="80" r="8.5" fill="${shadeHex(paste, -0.22)}" stroke="${shadeHex(paste, -0.32)}" stroke-width="1.2"/>
+                    <circle cx="70" cy="78" r="2.2" fill="#FFFFFF" opacity="0.35"/>
+                    <circle cx="108" cy="72" r="10.5" fill="${shadeHex(paste, -0.22)}" stroke="${shadeHex(paste, -0.32)}" stroke-width="1.2"/>
+                    <circle cx="105" cy="69" r="2.8" fill="#FFFFFF" opacity="0.35"/>
+                    <circle cx="139" cy="76" r="6.5" fill="${shadeHex(paste, -0.22)}" stroke="${shadeHex(paste, -0.32)}" stroke-width="1.2"/>
+                    <ellipse cx="94" cy="91" rx="5.5" ry="3.8" fill="${shadeHex(paste, -0.22)}" stroke="${shadeHex(paste, -0.32)}" stroke-width="1"/>
+                    <ellipse cx="118" cy="49" rx="6" ry="3" fill="${shadeHex(paste, -0.18)}" opacity="0.7"/>
+                    <circle cx="144" cy="58" r="3.5" fill="${shadeHex(paste, -0.22)}"/>
+                `;
+            } else if (shape === 'wedge_ash') {
+                // Forma con celebre linea centrale di carbone vegetale (Morbier, Humboldt Fog)
+                body = `
+                    <ellipse cx="100" cy="105" rx="64" ry="11" fill="#292524" opacity="0.11"/>
+                    <polygon points="38,62 138,30 162,45" fill="${pasteLight}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="138,30 162,45 162,92 138,78" fill="${rind}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <polygon points="38,62 162,45 162,92 38,98" fill="${paste}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Linea netta di cenere vegetale -->
+                    <path d="M 38,80 Q 75,77 104,74 T 162,69" fill="none" stroke="#292524" stroke-width="4.4" stroke-linecap="round"/>
+                    <path d="M 38,80 Q 75,77 104,74 T 162,69" fill="none" stroke="#57534E" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.6"/>
+                    <circle cx="84" cy="64" r="2.2" fill="${pasteDark}" opacity="0.65"/>
+                    <circle cx="128" cy="83" r="2" fill="${pasteDark}" opacity="0.65"/>
+                `;
+            } else if (shape === 'fresh_ball') {
+                // Mozzarella / Burrata / Oaxaca: sfera porcellanata con ciuffetto legato
+                defs = `
+                    <radialGradient id="${uid}_ball" cx="36%" cy="32%" r="65%">
+                        <stop offset="0%" stop-color="#FFFFFF"/>
+                        <stop offset="68%" stop-color="${paste}"/>
+                        <stop offset="100%" stop-color="#CBD5E1"/>
+                    </radialGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="103" rx="54" ry="11" fill="#BAE6FD" opacity="0.48"/>
+                    <ellipse cx="100" cy="105" rx="42" ry="8" fill="#292524" opacity="0.09"/>
+                    <path d="M 86,28 C 80,19 93,15 100,22 C 107,15 120,19 114,28 C 110,33 90,33 86,28 Z"
+                        fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+                    <ellipse cx="100" cy="67" rx="46" ry="37" fill="url(#${uid}_ball)" stroke="#94A3B8" stroke-width="2.2"/>
+                    <path d="M 70,50 C 74,40 85,36 94,39" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" opacity="0.9"/>
+                    <circle cx="67" cy="60" r="3" fill="#FFFFFF" opacity="0.85"/>
+                `;
+            } else if (shape === 'square_block') {
+                // Blocco isometrico morbido (Taleggio, Cheddar, Stracchino, Brunost, Halloumi, Pepper Jack)
+                const isPepper = c.id === 65;
+                defs = `
+                    <linearGradient id="${uid}_top" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${rindLight}"/>
+                        <stop offset="100%" stop-color="${rind}"/>
+                    </linearGradient>
+                    <linearGradient id="${uid}_side" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="${pasteLight}"/>
+                        <stop offset="100%" stop-color="${pasteDark}"/>
+                    </linearGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="107" rx="66" ry="11" fill="#292524" opacity="0.11"/>
+                    <!-- Faccia frontale -->
+                    <polygon points="44,54 128,62 128,103 44,92" fill="url(#${uid}_side)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Faccia laterale destra -->
+                    <polygon points="128,62 162,42 162,82 128,103" fill="${rindDark}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Superficie superiore -->
+                    <polygon points="44,54 80,34 162,42 128,62" fill="url(#${uid}_top)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <line x1="60" y1="51" x2="112" y2="56" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="0.34"/>
+                    ${isPepper ? `
+                        <circle cx="68" cy="72" r="2.7" fill="#DC2626"/>
+                        <circle cx="94" cy="81" r="2.5" fill="#16A34A"/>
+                        <circle cx="111" cy="71" r="2.2" fill="#DC2626"/>
+                        <circle cx="77" cy="88" r="2" fill="#15803D"/>
+                    ` : `
+                        <circle cx="76" cy="76" r="2.8" fill="${shadeHex(paste, -0.18)}" opacity="0.65"/>
+                        <circle cx="104" cy="84" r="2.2" fill="${shadeHex(paste, -0.18)}" opacity="0.6"/>
+                        <circle cx="92" cy="69" r="1.8" fill="${shadeHex(paste, -0.18)}" opacity="0.5"/>
+                    `}
+                `;
+            } else if (shape === 'pear_hanging') {
+                // Caciocavallo / Provolone / Scamorza / Oscypek legati con spago
+                defs = `
+                    <radialGradient id="${uid}_pear" cx="38%" cy="54%" r="58%">
+                        <stop offset="0%" stop-color="${rindLight}"/>
+                        <stop offset="68%" stop-color="${rind}"/>
+                        <stop offset="100%" stop-color="${rindDark}"/>
+                    </radialGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="112" rx="40" ry="8" fill="#292524" opacity="0.11"/>
+                    <!-- Asola dello spago -->
+                    <path d="M 96,24 C 92,8 108,8 104,24" fill="none" stroke="#92400E" stroke-width="2.6" stroke-linecap="round"/>
+                    <!-- Corpo a pera -->
+                    <path d="M 100,26 C 110,26 116,32 114,41 C 112,48 117,53 125,62 C 138,76 135,108 100,108 C 65,108 62,76 75,62 C 83,53 88,48 86,41 C 84,32 90,26 100,26 Z"
+                        fill="url(#${uid}_pear)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Legatura al collo -->
+                    <path d="M 85,46 Q 100,52 115,46" fill="none" stroke="#78350F" stroke-width="3.6" stroke-linecap="round"/>
+                    <path d="M 85,43 Q 100,49 115,43" fill="none" stroke="#D97706" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+                    <path d="M 83,70 C 78,79 80,91 88,97" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.34"/>
+                    <circle cx="88" cy="63" r="2.2" fill="#FFFFFF" opacity="0.4"/>
+                `;
+            } else if (shape === 'goat_log') {
+                // Tronchetto di caprino / Sainte-Maure con faccia tagliata cremosa
+                defs = `
+                    <linearGradient id="${uid}_log" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="${rindLight}"/>
+                        <stop offset="55%" stop-color="${rind}"/>
+                        <stop offset="100%" stop-color="${rindDark}"/>
+                    </linearGradient>
+                `;
+                body = `
+                    <ellipse cx="102" cy="100" rx="64" ry="11" fill="#292524" opacity="0.11"/>
+                    <!-- Corpo cilindrico orizzontale -->
+                    <path d="M 52,38 L 146,38 A 18,30 0 0,1 146,98 L 52,98 Z"
+                        fill="url(#${uid}_log)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Riflesso sulla crosta -->
+                    <line x1="66" y1="49" x2="140" y2="49" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity="0.28"/>
+                    <!-- Faccia tagliata frontale -->
+                    <ellipse cx="52" cy="68" rx="18" ry="30" fill="${paste}" stroke="${strokeCol}" stroke-width="2.2"/>
+                    <ellipse cx="52" cy="68" rx="12" ry="22" fill="${pasteLight}" opacity="0.75"/>
+                    ${c.id === 37 ? `<circle cx="52" cy="68" r="2.4" fill="#D97706"/>` : ''}
+                    <!-- Fetta sottile appoggiata davanti -->
+                    <ellipse cx="144" cy="95" rx="18" ry="8" fill="${paste}" stroke="${strokeCol}" stroke-width="1.8" opacity="0.96"/>
+                `;
+            } else if (shape === 'pyramid') {
+                // Piramide tronca cenere (Valençay)
+                body = `
+                    <ellipse cx="100" cy="107" rx="60" ry="11" fill="#292524" opacity="0.12"/>
+                    <!-- Lato sinistro in luce -->
+                    <polygon points="84,26 100,26 100,104 42,92" fill="${shadeHex(rind, 0.10)}" stroke="#292524" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Lato destro in ombra -->
+                    <polygon points="100,26 116,26 158,92 100,104" fill="${rind}" stroke="#292524" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Sommità tronca -->
+                    <polygon points="84,26 116,26 108,33 92,33" fill="${paste}" stroke="#292524" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Spicchio tagliato bianco -->
+                    <polygon points="100,66 130,98 100,104" fill="${pasteLight}" stroke="#292524" stroke-width="1.8" stroke-linejoin="round"/>
+                `;
+            } else if (shape === 'rosette') {
+                // Rosette scenografiche di Tête de Moine sulla girolle
+                body = `
+                    <ellipse cx="100" cy="106" rx="56" ry="10" fill="#292524" opacity="0.11"/>
+                    <!-- Piattino in legno -->
+                    <ellipse cx="100" cy="96" rx="56" ry="12" fill="#92400E" stroke="${strokeCol}" stroke-width="2"/>
+                    <ellipse cx="100" cy="93" rx="54" ry="10" fill="#B45309"/>
+                    <!-- Strati di petali arricciati -->
+                    <path d="M 60,79 C 46,65 62,48 80,54 C 74,36 96,26 108,40 C 122,26 144,40 132,58 C 150,62 146,84 126,86 C 118,94 82,94 74,86 Z"
+                        fill="${paste}" stroke="${rind}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <path d="M 74,73 C 70,56 88,46 100,56 C 112,44 130,54 126,72 C 118,84 82,84 74,73 Z"
+                        fill="${pasteLight}" stroke="${rindLight}" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M 88,68 C 86,58 100,52 108,60 C 114,68 96,78 88,68 Z"
+                        fill="${paste}" stroke="${rind}" stroke-width="1.8"/>
+                    <!-- Perno centrale metallico -->
+                    <circle cx="100" cy="64" r="3" fill="#64748B" stroke="#334155" stroke-width="1.2"/>
+                `;
+            } else if (shape === 'feta_cubes') {
+                // Cubetti di Feta / Paneer / Cotija con fogliolina di origano
+                const drawCube = (x, y, s) => `
+                    <g transform="translate(${x} ${y})">
+                        <polygon points="0,${s * 0.35} ${s * 0.55},0 ${s * 1.1},${s * 0.35} ${s * 0.55},${s * 0.68}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" stroke-linejoin="round"/>
+                        <polygon points="0,${s * 0.35} ${s * 0.55},${s * 0.68} ${s * 0.55},${s * 1.2} 0,${s * 0.88}" fill="${paste}" stroke="#CBD5E1" stroke-width="1.8" stroke-linejoin="round"/>
+                        <polygon points="${s * 0.55},${s * 0.68} ${s * 1.1},${s * 0.35} ${s * 1.1},${s * 0.88} ${s * 0.55},${s * 1.2}" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.8" stroke-linejoin="round"/>
+                    </g>
+                `;
+                body = `
+                    <ellipse cx="100" cy="106" rx="64" ry="11" fill="#292524" opacity="0.10"/>
+                    <!-- Fogliolina mediterranea -->
+                    <path d="M 140,86 C 156,74 166,84 156,96 C 148,100 140,94 140,86 Z" fill="#4F775A" stroke="#2F5038" stroke-width="1.5"/>
+                    ${drawCube(84, 24, 34)}
+                    ${drawCube(46, 52, 36)}
+                    ${drawCube(106, 52, 38)}
+                    <!-- Briciole -->
+                    <rect x="92" y="96" width="6" height="5" rx="1.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+                    <rect x="78" y="101" width="4.5" height="4" rx="1" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+                `;
+            } else {
+                // wedge_hard (default): classica punta di formaggio stagionato con crosta esterna
+                defs = `
+                    <linearGradient id="${uid}_p" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${pasteLight}"/>
+                        <stop offset="100%" stop-color="${pasteDark}"/>
+                    </linearGradient>
+                `;
+                body = `
+                    <ellipse cx="100" cy="105" rx="66" ry="11" fill="#292524" opacity="0.11"/>
+                    <!-- Crosta esterna destra -->
+                    <polygon points="138,32 162,48 162,92 138,80" fill="${rind}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Lato superiore triangolare -->
+                    <polygon points="36,66 138,32 162,48" fill="${pasteLight}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Faccia principale granulosa -->
+                    <polygon points="36,66 162,48 162,92 36,98" fill="url(#${uid}_p)" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Bordo interno dorato -->
+                    <line x1="157" y1="50" x2="157" y2="90" stroke="${rind}" stroke-width="4" opacity="0.55"/>
+                    <!-- Cristalli di tirosina e grana -->
+                    <circle cx="74" cy="78" r="2" fill="#FFFFFF" opacity="0.72"/>
+                    <circle cx="96" cy="71" r="1.6" fill="#FFFFFF" opacity="0.65"/>
+                    <circle cx="118" cy="81" r="2.2" fill="${shadeHex(paste, -0.22)}" opacity="0.6"/>
+                    <circle cx="136" cy="64" r="1.8" fill="#FFFFFF" opacity="0.7"/>
+                    <circle cx="105" cy="86" r="1.7" fill="${shadeHex(paste, -0.20)}" opacity="0.55"/>
+                    <circle cx="142" cy="79" r="1.6" fill="#FFFFFF" opacity="0.62"/>
+                `;
             }
 
-            return `<svg viewBox="0 0 200 130" class="${sizeClass} shrink-0 drop-shadow-sm" aria-label="${escapeHtml(cheese.name)}">${inner}</svg>`;
+            return `<svg${clsAttr} viewBox="0 0 200 130"${labelAttr}>${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>`;
         }
 
         /* ============================================================================
-           6. ALGORITMO DI MATCHING DETERMINISTICO (6D EUCLIDEO)
+           6. ALGORITMO DI MATCHING DETERMINISTICO A 6 DIMENSIONI
            ============================================================================ */
         function computeMatch() {
-            const sum = [0, 0, 0, 0, 0, 0];
+            const totals = [0, 0, 0, 0, 0, 0];
+            let answeredCount = 0;
+
             state.answers.forEach((optIdx, qIdx) => {
-                const v = QUESTIONS[qIdx].options[optIdx].vec;
-                for (let i = 0; i < 6; i++) sum[i] += v[i];
-            });
-            const count = Math.max(1, state.answers.length);
-            const userVec = sum.map(val => val / count);
-
-            // Seed deterministico per rompere eventuali pareggi in modo coerente
-            const tieSeed = state.answers.reduce((acc, val, idx) => acc + (val + 1) * (idx + 7), 0);
-
-            const scored = CHEESES.map(cheese => {
-                let distSq = 0;
-                for (let i = 0; i < 6; i++) {
-                    const diff = userVec[i] - cheese.vec[i];
-                    distSq += diff * diff;
+                const q = QUESTIONS[qIdx];
+                const opt = q && q.options ? q.options[optIdx] : null;
+                if (opt && Array.isArray(opt.vec)) {
+                    for (let d = 0; d < 6; d++) {
+                        totals[d] += opt.vec[d];
+                    }
+                    answeredCount++;
                 }
-                const dist = Math.sqrt(distSq);
-                const maxDist = Math.sqrt(6 * 16); // ~9.8
-                const affinity = Math.max(62, Math.min(99, Math.round(100 - (dist / maxDist) * 52)));
-                const tieBreak = ((cheese.id * 17 + tieSeed) % 100) * 0.0001;
-                return { cheese, dist: dist + tieBreak, affinity };
             });
 
-            scored.sort((a, b) => a.dist - b.dist);
+            const avgVec = answeredCount > 0
+                ? totals.map(v => v / answeredCount)
+                : [3, 3, 3, 3, 3, 3];
 
-            state.matchedCheese = scored[0].cheese;
-            state.matchPercent = scored[0].affinity;
-            state.runnerUps = [scored[1], scored[2]];
-            state.selectedVerdict = state.matchedCheese.verdict;
+            // Leggera amplificazione dal centro (3) così anche i formaggi dai tratti estremi restano raggiungibili
+            const userVec = avgVec.map(v => Math.max(1, Math.min(5, 3 + (v - 3) * 1.45)));
+            // Micro tie-breaker deterministico basato sulla combinazione esatta di risposte
+            const answerHash = state.answers.reduce((acc, idx, qi) => acc + (idx + 1) * (qi + 3) * 7, 0);
+            const maxDist = Math.sqrt(6 * 16);
+
+            const ranked = CHEESES.map(cheese => {
+                let sumSq = 0;
+                for (let d = 0; d < 6; d++) {
+                    const diff = userVec[d] - cheese.vec[d];
+                    sumSq += diff * diff;
+                }
+                const rawDist = Math.sqrt(sumSq);
+                const tieOffset = ((answerHash + cheese.id * 17) % 100) * 0.004;
+                const affinity = Math.round(Math.max(62, Math.min(99, 100 - (rawDist / maxDist) * 48)));
+                return { cheese, dist: rawDist + tieOffset, affinity };
+            }).sort((a, b) => a.dist - b.dist);
+
+            state.matchedCheese = ranked[0].cheese;
+            state.matchPercent = ranked[0].affinity;
+            state.runnerUps = ranked.slice(1, 3);
+            state.selectedVerdict = ranked[0].cheese.verdict;
         }
 
         /* ============================================================================
-           7. NAVIGAZIONE E AZIONI UTENTE
+           7. NAVIGAZIONE, QUIZ E GESTIONE STATO
            ============================================================================ */
+        let _quizAdvanceTimer = null;
+
         function navigateTo(view) {
+            if (_quizAdvanceTimer) {
+                clearTimeout(_quizAdvanceTimer);
+                _quizAdvanceTimer = null;
+            }
             state.view = view;
             render();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function startQuiz() {
+            if (_quizAdvanceTimer) {
+                clearTimeout(_quizAdvanceTimer);
+                _quizAdvanceTimer = null;
+            }
             state.currentQuestion = 0;
             state.answers = [];
             state.view = 'quiz';
@@ -770,36 +948,56 @@
         }
 
         function openPolaroidStudio(cheeseId = null) {
-            if (cheeseId !== null) {
-                const found = CHEESES.find(c => c.id === cheeseId);
-                if (found) {
-                    state.matchedCheese = found;
-                    state.selectedVerdict = found.verdict;
+            if (_quizAdvanceTimer) {
+                clearTimeout(_quizAdvanceTimer);
+                _quizAdvanceTimer = null;
+            }
+            closeCheeseModal();
+            if (cheeseId !== null && cheeseId !== undefined) {
+                const chosen = CHEESES.find(item => item.id === cheeseId);
+                if (chosen) {
+                    state.matchedCheese = chosen;
+                    state.selectedVerdict = chosen.verdict;
                 }
             } else if (!state.matchedCheese) {
                 state.matchedCheese = CHEESES[0];
                 state.selectedVerdict = CHEESES[0].verdict;
             }
-            closeCheeseModal();
             state.view = 'polaroid';
             render();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function selectOption(optIdx) {
-            state.answers[state.currentQuestion] = optIdx;
-            if (state.currentQuestion < QUESTIONS.length - 1) {
-                state.currentQuestion++;
-                render();
-            } else {
-                computeMatch();
-                state.view = 'result';
-                render();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+        function selectOption(optionIdx) {
+            if (state.view !== 'quiz') return;
+            if (_quizAdvanceTimer) {
+                clearTimeout(_quizAdvanceTimer);
+                _quizAdvanceTimer = null;
             }
+            state.answers[state.currentQuestion] = optionIdx;
+            render();
+
+            _quizAdvanceTimer = setTimeout(() => {
+                _quizAdvanceTimer = null;
+                if (state.view !== 'quiz') return;
+                if (state.currentQuestion < QUESTIONS.length - 1) {
+                    state.currentQuestion++;
+                    render();
+                } else {
+                    computeMatch();
+                    state.view = 'result';
+                    render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast(`🎉 Match trovato: ${state.matchedCheese.name}!`);
+                }
+            }, 140);
         }
 
         function prevQuestion() {
+            if (_quizAdvanceTimer) {
+                clearTimeout(_quizAdvanceTimer);
+                _quizAdvanceTimer = null;
+            }
             if (state.currentQuestion > 0) {
                 state.currentQuestion--;
                 render();
@@ -807,54 +1005,58 @@
         }
 
         function toggleVerdictLang(lang) {
-            if (state.verdictLang === lang) return;
-            state.verdictLang = lang;
+            state.verdictLang = lang === 'en' ? 'en' : 'it';
             render();
         }
 
-        function setCardVerdict(verdictKey) {
-            state.selectedVerdict = verdictKey;
+        function updatePolaroidSearch(value) {
+            state.polaroidSearch = value;
             render();
-        }
-
-        function updatePersonName(val) {
-            state.personName = val;
-            renderPolaroidCanvas();
-        }
-
-        function updatePolaroidSearch(val) {
-            state.polaroidSearch = val;
-            render();
-            const el = document.getElementById('polaroid-cheese-search');
-            if (el) {
-                el.focus();
-                el.setSelectionRange(val.length, val.length);
+            const input = document.getElementById('polaroid-cheese-search');
+            if (input) {
+                input.focus();
+                const pos = input.value.length;
+                try { input.setSelectionRange(pos, pos); } catch (_) {}
             }
         }
 
         function selectManualCheese(cheeseId) {
-            const found = CHEESES.find(c => c.id === cheeseId);
-            if (!found) return;
-            state.matchedCheese = found;
-            state.selectedVerdict = found.verdict;
+            const chosen = CHEESES.find(item => item.id === cheeseId);
+            if (!chosen) return;
+            state.matchedCheese = chosen;
+            state.selectedVerdict = chosen.verdict;
             render();
         }
 
         function pickRandomCheeseForPolaroid() {
-            const rnd = CHEESES[Math.floor(Math.random() * CHEESES.length)];
-            state.matchedCheese = rnd;
-            state.selectedVerdict = rnd.verdict;
-            showToast(`🎲 Abbinato a: ${rnd.name}!`);
+            const currentId = state.matchedCheese ? state.matchedCheese.id : -1;
+            const pool = CHEESES.length > 1 ? CHEESES.filter(item => item.id !== currentId) : CHEESES;
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            state.matchedCheese = chosen;
+            state.selectedVerdict = chosen.verdict;
+            showToast(`🎲 Sorpresa: ${chosen.name}!`);
             render();
         }
 
-        function updateDbSearch(val) {
-            state.dbSearch = val;
+        function updatePersonName(value) {
+            state.personName = value;
+            renderPolaroidCanvas();
+        }
+
+        function setCardVerdict(verdictKey) {
+            if (!VERDICTS[verdictKey]) return;
+            state.selectedVerdict = verdictKey;
             render();
-            const el = document.getElementById('db-search-input');
-            if (el) {
-                el.focus();
-                el.setSelectionRange(val.length, val.length);
+        }
+
+        function updateDbSearch(value) {
+            state.dbSearch = value;
+            render();
+            const input = document.getElementById('db-search-input');
+            if (input) {
+                input.focus();
+                const pos = input.value.length;
+                try { input.setSelectionRange(pos, pos); } catch (_) {}
             }
         }
 
@@ -865,6 +1067,40 @@
 
         function updateDbVerdict(verdict) {
             state.dbVerdictFilter = verdict;
+            render();
+        }
+
+        function setPolaroidFormat(fmt) {
+            state.polaroidFormat = fmt;
+            state.polaroidPosX = 0.5;
+            state.polaroidPosY = 0.5;
+            render();
+        }
+
+        function setPolaroidFit(fit) {
+            state.polaroidFit = fit;
+            render();
+        }
+
+        function setPolaroidTheme(theme) {
+            state.polaroidTheme = theme;
+            render();
+        }
+
+        function togglePolaroidDecor() {
+            state.polaroidDecor = !state.polaroidDecor;
+            render();
+        }
+
+        function setPolaroidPos(x, y) {
+            if (x !== null) state.polaroidPosX = Math.max(0, Math.min(1, x));
+            if (y !== null) state.polaroidPosY = Math.max(0, Math.min(1, y));
+            render();
+        }
+
+        function resetPolaroidPos() {
+            state.polaroidPosX = 0.5;
+            state.polaroidPosY = 0.5;
             render();
         }
 
@@ -880,7 +1116,12 @@
                 const img = new Image();
                 img.onload = () => {
                     state.uploadedImage = img;
-                    showToast("📷 Foto caricata nella Polaroid!");
+                    state.polaroidFormat = 'auto';
+                    state.polaroidFit = 'cover';
+                    state.polaroidPosX = 0.5;
+                    state.polaroidPosY = 0.5;
+                    const shapeInfo = getPhotoShapeInfo(img);
+                    showToast(`📷 Foto ${shapeInfo.label.toLowerCase()} rilevata: Polaroid adattata!`);
                     render();
                 };
                 img.onerror = () => showToast("⚠️ Impossibile leggere l'immagine.", true);
@@ -891,6 +1132,8 @@
 
         function removePhoto() {
             state.uploadedImage = null;
+            state.polaroidPosX = 0.5;
+            state.polaroidPosY = 0.5;
             showToast("🗑️ Foto rimossa.");
             render();
         }
@@ -982,10 +1225,16 @@
                 root.innerHTML = renderQuiz();
             } else if (state.view === 'result') {
                 root.innerHTML = renderResult();
-                requestAnimationFrame(renderPolaroidCanvas);
+                requestAnimationFrame(() => {
+                    renderPolaroidCanvas();
+                    bindPolaroidCanvasDrag();
+                });
             } else if (state.view === 'polaroid') {
                 root.innerHTML = renderPolaroidView();
-                requestAnimationFrame(renderPolaroidCanvas);
+                requestAnimationFrame(() => {
+                    renderPolaroidCanvas();
+                    bindPolaroidCanvasDrag();
+                });
             } else if (state.view === 'database') {
                 root.innerHTML = renderDatabase();
             }
@@ -1230,6 +1479,23 @@
                 item.name.toLowerCase().includes(query) ||
                 item.origin.toLowerCase().includes(query)
             );
+            const shapeInfo = getPhotoShapeInfo(state.uploadedImage);
+            const layout = computePolaroidPhotoLayout();
+            const imgRatio = (state.uploadedImage && state.uploadedImage.height > 0)
+                ? state.uploadedImage.width / state.uploadedImage.height
+                : null;
+            const frameRatio = layout.photoW / layout.photoH;
+            const showAlignX = Boolean(state.uploadedImage && state.polaroidFit === 'cover' && imgRatio && imgRatio > frameRatio + 0.04);
+            const showAlignY = Boolean(state.uploadedImage && state.polaroidFit === 'cover' && imgRatio && imgRatio < frameRatio - 0.04);
+            const canDrag = showAlignX || showAlignY;
+
+            const themeKeys = Object.keys(POLAROID_THEMES);
+            const formatOptions = [
+                { id: 'auto', icon: '✨', label: state.uploadedImage ? `Auto (${shapeInfo.label})` : 'Auto' },
+                { id: 'portrait', icon: '📱', label: 'Verticale' },
+                { id: 'square', icon: '⬜', label: 'Quadrata' },
+                { id: 'landscape', icon: '🖼️', label: 'Orizzontale' }
+            ];
 
             return `
                 <div class="bg-white/95 rounded-3xl border border-amber-200 shadow-xl p-5 sm:p-8">
@@ -1287,30 +1553,117 @@
                                     class="w-full px-4 py-3 rounded-2xl bg-cream-50 border border-amber-300 text-base sm:text-sm text-stone-900 font-semibold focus:outline-none focus:ring-2 focus:ring-terracotta-600">
                             </div>
 
-                            <!-- 3. Carica Foto da dispositivo -->
-                            <div>
-                                <label class="block text-sm font-bold text-stone-800 mb-1.5">
-                                    ${showManualPicker ? '3.' : '2.'} Foto dal dispositivo (opzionale)
-                                </label>
-                                <div class="flex items-center gap-3 flex-wrap">
-                                    <label class="cursor-pointer min-h-[46px] px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-terracotta-800 font-bold text-sm transition-colors inline-flex items-center gap-2 border border-amber-300">
-                                        <span>📷</span>
-                                        <span>${state.uploadedImage ? 'Cambia foto' : 'Carica foto'}</span>
-                                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                            <!-- 3. Carica Foto da dispositivo + Formato / Inquadratura -->
+                            <div class="bg-cream-50/90 p-3.5 sm:p-4 rounded-2xl border border-amber-200 space-y-3.5">
+                                <div>
+                                    <label class="block text-sm font-bold text-stone-800 mb-2">
+                                        ${showManualPicker ? '3.' : '2.'} Foto dal dispositivo (opzionale)
                                     </label>
-                                    ${state.uploadedImage ? `
-                                        <button onclick="removePhoto()" class="min-h-[46px] px-3.5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors">
-                                            🗑️ Rimuovi
-                                        </button>
-                                    ` : '<span class="text-xs text-stone-500">Elaborata solo in locale sul tuo dispositivo.</span>'}
+                                    <div class="flex items-center gap-2.5 flex-wrap">
+                                        <label class="cursor-pointer min-h-[44px] px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-terracotta-800 font-bold text-sm transition-colors inline-flex items-center gap-2 border border-amber-300">
+                                            <span>📷</span>
+                                            <span>${state.uploadedImage ? 'Cambia foto' : 'Carica foto'}</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                                        </label>
+                                        ${state.uploadedImage ? `
+                                            <button onclick="removePhoto()" class="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors">
+                                                🗑️ Rimuovi
+                                            </button>
+                                        ` : '<span class="text-xs text-stone-500">Elaborata solo in locale sul tuo dispositivo.</span>'}
+                                    </div>
                                 </div>
+
+                                <!-- Selettore Formato Card (si adatta alla forma della foto) -->
+                                <div>
+                                    <span class="block text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-1.5">Formato card</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${formatOptions.map(opt => {
+                                            const active = state.polaroidFormat === opt.id;
+                                            return `
+                                                <button onclick="setPolaroidFormat('${opt.id}')"
+                                                    class="px-2.5 py-2 rounded-xl text-xs font-bold border transition-all
+                                                    ${active ? 'bg-stone-900 text-white border-stone-900 shadow-sm' : 'bg-white text-stone-700 border-amber-200 hover:bg-amber-100'}">
+                                                    ${opt.icon} ${opt.label}
+                                                </button>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+
+                                <!-- Modalità Inquadratura (solo se c'è una foto caricata) -->
+                                ${state.uploadedImage ? `
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-200/70">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-xs font-bold text-stone-500 mr-1">Inquadratura:</span>
+                                            <button onclick="setPolaroidFit('cover')"
+                                                class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all
+                                                ${state.polaroidFit === 'cover' ? 'bg-terracotta-700 text-white border-terracotta-700 shadow-sm' : 'bg-white text-stone-700 border-amber-200 hover:bg-amber-100'}">
+                                                Riempi
+                                            </button>
+                                            <button onclick="setPolaroidFit('contain')"
+                                                class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all
+                                                ${state.polaroidFit === 'contain' ? 'bg-terracotta-700 text-white border-terracotta-700 shadow-sm' : 'bg-white text-stone-700 border-amber-200 hover:bg-amber-100'}">
+                                                Foto intera
+                                            </button>
+                                        </div>
+                                        ${canDrag ? `
+                                            <button onclick="resetPolaroidPos()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-stone-600 bg-white border border-amber-200 hover:bg-amber-100 transition-colors">
+                                                ⌖ Centra
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                    ${showAlignX ? `
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="text-[11px] font-semibold text-stone-500 mr-0.5">Sposta:</span>
+                                            <button onclick="setPolaroidPos(0, null)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-amber-200 hover:bg-amber-100">⬅️ Sinistra</button>
+                                            <button onclick="setPolaroidPos(0.5, null)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-amber-200 hover:bg-amber-100">• Centro</button>
+                                            <button onclick="setPolaroidPos(1, null)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-amber-200 hover:bg-amber-100">➡️ Destra</button>
+                                        </div>
+                                    ` : ''}
+                                    ${showAlignY ? `
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="text-[11px] font-semibold text-stone-500 mr-0.5">Sposta:</span>
+                                            <button onclick="setPolaroidPos(null, 0)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-amber-200 hover:bg-amber-100">⬆️ Alto</button>
+                                            <button onclick="setPolaroidPos(null, 0.5)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-amber-200 hover:bg-amber-100">• Centro</button>
+                                            <button onclick="setPolaroidPos(null, 1)" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-amber-200 hover:bg-amber-100">⬇️ Basso</button>
+                                        </div>
+                                    ` : ''}
+                                ` : ''}
                             </div>
 
-                            <!-- 4. Frase ironica IT / EN -->
+                            <!-- 4. Stile e Tema Polaroid -->
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-2">
                                     <label class="text-sm font-bold text-stone-800">
-                                        ${showManualPicker ? '4.' : '3.'} Frase ironica sulla card
+                                        ${showManualPicker ? '4.' : '3.'} Stile Polaroid
+                                    </label>
+                                    <button onclick="togglePolaroidDecor()"
+                                        class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors
+                                        ${state.polaroidDecor ? 'bg-butter-400/80 text-stone-950 border-amber-400' : 'bg-cream-50 text-stone-500 border-amber-200 hover:bg-amber-50'}">
+                                        ${state.polaroidDecor ? '🎀 Decorazioni ON' : '🧼 Stile Pulito'}
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    ${themeKeys.map(tk => {
+                                        const th = POLAROID_THEMES[tk];
+                                        const isAct = state.polaroidTheme === tk;
+                                        return `
+                                            <button onclick="setPolaroidTheme('${tk}')"
+                                                class="px-2.5 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 border-2 transition-all
+                                                ${isAct ? 'border-terracotta-700 bg-amber-50 shadow-sm scale-[1.02]' : 'border-amber-200/80 bg-cream-50 hover:bg-amber-50 text-stone-700'}">
+                                                <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background:${th.swatch};"></span>
+                                                <span class="truncate">${th.label}</span>
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <!-- 5. Frase ironica IT / EN -->
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <label class="text-sm font-bold text-stone-800">
+                                        ${showManualPicker ? '5.' : '4.'} Frase ironica sulla card
                                     </label>
                                     ${renderLangToggle()}
                                 </div>
@@ -1345,10 +1698,18 @@
 
                         <!-- Colonna Anteprima Canvas Polaroid (sticky su desktop/tablet orizzontale) -->
                         <div class="lg:col-span-6 flex flex-col items-center lg:sticky lg:top-24">
-                            <div class="w-full max-w-[340px] sm:max-w-sm bg-stone-100 p-2.5 rounded-3xl border border-amber-200 shadow-inner">
-                                <canvas id="share-canvas" width="1080" height="1350" class="w-full h-auto rounded-2xl shadow-md block bg-white"></canvas>
+                            <div class="w-full max-w-[360px] sm:max-w-md bg-stone-100/90 p-2.5 sm:p-3 rounded-3xl border border-amber-200 shadow-inner flex items-center justify-center">
+                                <canvas id="share-canvas" width="1080" height="1350"
+                                    class="w-auto h-auto max-w-full max-h-[68vh] sm:max-h-[74vh] rounded-2xl shadow-lg block bg-white ${canDrag ? 'cursor-grab active:cursor-grabbing touch-none' : ''}"></canvas>
                             </div>
-                            <p class="text-[11px] text-stone-400 mt-2 font-medium">Anteprima alta risoluzione (1080×1350 px)</p>
+                            <p id="polaroid-size-label" class="text-[11px] text-stone-500 mt-2.5 font-semibold text-center">
+                                Anteprima alta risoluzione
+                            </p>
+                            ${canDrag ? `
+                                <p class="text-[11px] text-terracotta-700/80 mt-0.5 font-medium text-center">
+                                    ✋ Trascina direttamente sulla foto per regolare l'inquadratura
+                                </p>
+                            ` : ''}
                         </div>
                     </div>
                 </div>
@@ -1540,8 +1901,235 @@
         }
 
         /* ============================================================================
-           11. GENERATORE POLAROID AD ALTA RISOLUZIONE (1080×1350 PNG)
+           11. GENERATORE POLAROID AD ALTA RISOLUZIONE (FORMATO ADATTIVO + TEMI)
            ============================================================================ */
+        const POLAROID_THEMES = {
+            crema: {
+                label: "Crema",
+                swatch: "#F59E0B",
+                backdropBg: "#FBECCB",
+                backdropPattern: "dots",
+                dotA: "rgba(194, 82, 54, 0.09)",
+                dotB: "rgba(234, 179, 8, 0.18)",
+                cardBg: "#FFFEFA",
+                cardBorder: "#FDE68A",
+                headerText: "#9E3E26",
+                titleText: "#7D2F1C",
+                nameText: "#1C1917",
+                metaText: "#78716C",
+                noteBg: "#FFFBEB",
+                noteBorder: "#F59E0B",
+                noteLabel: "#B45309",
+                noteText: "#292524",
+                noteSub: "#57534E",
+                divider: "#FCD34D",
+                tapeBg: "rgba(194, 82, 54, 0.78)",
+                tapeStripe: "rgba(255, 248, 231, 0.34)",
+                cornerColor: "#D97706",
+                stampBg: "#9E3E26",
+                stampText: "#FFFDF7",
+                sparkle: "#F59E0B",
+                photoBorder: "#F59E0B",
+                photoFallbackA: "#FEF9C3",
+                photoFallbackB: "#FDE68A",
+                photoFallbackBg: "#FEF3C7",
+                photoFallbackText: "#92400E",
+                stickerBorder: "#FFFFFF",
+                stickerRing: "#F59E0B",
+                stickerBg: "#FFFDF7",
+                footerText: "#A8A29E"
+            },
+            bistro: {
+                label: "Trattoria",
+                swatch: "#E11D48",
+                backdropBg: "#FFF1F2",
+                backdropPattern: "gingham",
+                dotA: "rgba(225, 29, 72, 0.08)",
+                dotB: "rgba(244, 63, 94, 0.06)",
+                cardBg: "#FFFFFF",
+                cardBorder: "#FECDD3",
+                headerText: "#BE123C",
+                titleText: "#881337",
+                nameText: "#1C1917",
+                metaText: "#6B7280",
+                noteBg: "#FFF1F2",
+                noteBorder: "#FB7185",
+                noteLabel: "#BE123C",
+                noteText: "#1F2937",
+                noteSub: "#4B5563",
+                divider: "#FDA4AF",
+                tapeBg: "rgba(250, 204, 21, 0.85)",
+                tapeStripe: "rgba(255, 255, 255, 0.45)",
+                cornerColor: "#BE123C",
+                stampBg: "#881337",
+                stampText: "#FFF1F2",
+                sparkle: "#E11D48",
+                photoBorder: "#FDA4AF",
+                photoFallbackA: "#FFE4E6",
+                photoFallbackB: "#FEF3C7",
+                photoFallbackBg: "#FFE4E6",
+                photoFallbackText: "#9F1239",
+                stickerBorder: "#FFFFFF",
+                stickerRing: "#E11D48",
+                stickerBg: "#FFFDFB",
+                footerText: "#9CA3AF"
+            },
+            salvia: {
+                label: "Alpeggio",
+                swatch: "#4F775A",
+                backdropBg: "#DCEADF",
+                backdropPattern: "dots",
+                dotA: "rgba(61, 97, 71, 0.11)",
+                dotB: "rgba(255, 253, 247, 0.45)",
+                cardBg: "#FCFDFB",
+                cardBorder: "#C5DCCB",
+                headerText: "#3D6147",
+                titleText: "#26422E",
+                nameText: "#1C1917",
+                metaText: "#5B6E60",
+                noteBg: "#F1F7F2",
+                noteBorder: "#6C9A78",
+                noteLabel: "#3D6147",
+                noteText: "#1F2922",
+                noteSub: "#46584B",
+                divider: "#B7D3BE",
+                tapeBg: "rgba(217, 119, 6, 0.78)",
+                tapeStripe: "rgba(255, 251, 235, 0.35)",
+                cornerColor: "#3D6147",
+                stampBg: "#2F5038",
+                stampText: "#F0FDF4",
+                sparkle: "#4F775A",
+                photoBorder: "#86B092",
+                photoFallbackA: "#E8F0EA",
+                photoFallbackB: "#FEF9C3",
+                photoFallbackBg: "#E8F0EA",
+                photoFallbackText: "#2F5038",
+                stickerBorder: "#FFFFFF",
+                stickerRing: "#4F775A",
+                stickerBg: "#FFFDF7",
+                footerText: "#7C9181"
+            },
+            notte: {
+                label: "Cantina",
+                swatch: "#1E325C",
+                backdropBg: "#16233B",
+                backdropPattern: "stars",
+                dotA: "rgba(250, 204, 21, 0.32)",
+                dotB: "rgba(255, 255, 255, 0.22)",
+                cardBg: "#FFFDF7",
+                cardBorder: "#D97706",
+                headerText: "#1E325C",
+                titleText: "#1E325C",
+                nameText: "#0F172A",
+                metaText: "#64748B",
+                noteBg: "#F8FAFC",
+                noteBorder: "#D97706",
+                noteLabel: "#1E325C",
+                noteText: "#1E293B",
+                noteSub: "#475569",
+                divider: "#E2E8F0",
+                tapeBg: "rgba(30, 50, 92, 0.88)",
+                tapeStripe: "rgba(250, 204, 21, 0.38)",
+                cornerColor: "#D97706",
+                stampBg: "#D97706",
+                stampText: "#FFFFFF",
+                sparkle: "#D97706",
+                photoBorder: "#1E325C",
+                photoFallbackA: "#E2E8F0",
+                photoFallbackB: "#FEF3C7",
+                photoFallbackBg: "#E2E8F0",
+                photoFallbackText: "#1E325C",
+                stickerBorder: "#FFFFFF",
+                stickerRing: "#1E325C",
+                stickerBg: "#FFFDF7",
+                footerText: "#94A3B8"
+            }
+        };
+
+        const cheeseSvgImageCache = new Map();
+        let polaroidRenderSeq = 0;
+        let polaroidLastMetrics = null;
+
+        function getPhotoShapeInfo(img) {
+            if (!img || !img.height) return { key: 'square', label: 'Quadrata' };
+            const ratio = img.width / img.height;
+            if (ratio < 0.86) return { key: 'portrait', label: 'Verticale' };
+            if (ratio > 1.22) return { key: 'landscape', label: 'Orizzontale' };
+            return { key: 'square', label: 'Quadrata' };
+        }
+
+        function computePolaroidPhotoLayout() {
+            const W = 1080;
+            const img = state.uploadedImage;
+            const imgRatio = (img && img.height > 0) ? (img.width / img.height) : null;
+
+            let effectiveShape = state.polaroidFormat;
+            if (effectiveShape === 'auto') {
+                effectiveShape = getPhotoShapeInfo(img).key;
+            }
+
+            let photoW, photoH, formatLabel;
+            if (state.polaroidFormat === 'auto' && imgRatio) {
+                const clampedRatio = Math.max(0.68, Math.min(1.82, imgRatio));
+                if (clampedRatio < 0.82) {
+                    photoW = 780;
+                    photoH = Math.min(1140, Math.round(photoW / clampedRatio));
+                    formatLabel = 'Verticale';
+                } else if (clampedRatio > 1.25) {
+                    photoW = 910;
+                    photoH = Math.max(490, Math.round(photoW / clampedRatio));
+                    formatLabel = 'Orizzontale';
+                } else {
+                    photoW = 860;
+                    photoH = Math.min(1020, Math.max(660, Math.round(photoW / clampedRatio)));
+                    formatLabel = 'Quadrata';
+                }
+            } else if (effectiveShape === 'portrait') {
+                photoW = 820;
+                photoH = 1025;
+                formatLabel = 'Verticale';
+            } else if (effectiveShape === 'landscape') {
+                photoW = 916;
+                photoH = 568;
+                formatLabel = 'Orizzontale';
+            } else {
+                photoW = 860;
+                photoH = img ? 840 : 620;
+                formatLabel = 'Quadrata';
+            }
+
+            const photoX = Math.round((W - photoW) / 2);
+            const photoY = 158;
+            return { W, photoX, photoY, photoW, photoH, formatLabel, effectiveShape };
+        }
+
+        function getCheeseSvgImage(cheese, onReady) {
+            if (cheeseSvgImageCache.has(cheese.id)) {
+                const cached = cheeseSvgImageCache.get(cheese.id);
+                if (cached.complete && cached.naturalWidth > 0) return cached;
+                cached.addEventListener('load', () => onReady(cached), { once: true });
+                return null;
+            }
+            const svgString = renderCheeseSVG(cheese, "");
+            const svgBlob = new Blob(
+                [svgString.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="130" ')],
+                { type: 'image/svg+xml;charset=utf-8' }
+            );
+            const url = URL.createObjectURL(svgBlob);
+            const img = new Image();
+            cheeseSvgImageCache.set(cheese.id, img);
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                onReady(img);
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                cheeseSvgImageCache.delete(cheese.id);
+            };
+            img.src = url;
+            return null;
+        }
+
         function roundRectPath(ctx, x, y, w, h, r) {
             ctx.beginPath();
             ctx.moveTo(x + r, y);
@@ -1552,10 +2140,10 @@
             ctx.closePath();
         }
 
-        function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
-            const words = String(text || '').split(/\s+/);
+        function measureWrappedLines(ctx, text, maxWidth, maxLines = 3) {
+            const words = String(text || '').split(/\s+/).filter(Boolean);
             let line = '';
-            let lines = [];
+            const lines = [];
 
             for (let i = 0; i < words.length; i++) {
                 const testLine = line ? line + ' ' + words[i] : words[i];
@@ -1563,7 +2151,6 @@
                     lines.push(line);
                     line = words[i];
                     if (lines.length === maxLines - 1) {
-                        // Ultima riga: accorcia se necessario
                         const rest = words.slice(i).join(' ');
                         let trimmed = rest;
                         while (ctx.measureText(trimmed + '…').width > maxWidth && trimmed.length > 0) {
@@ -1578,11 +2165,193 @@
                 }
             }
             if (line) lines.push(line);
+            return lines;
+        }
 
-            lines.forEach((l, idx) => {
-                ctx.fillText(l, x, y + idx * lineHeight);
-            });
-            return y + lines.length * lineHeight;
+        function getFittedFontSize(ctx, text, maxWidth, startSize, minSize, fontTemplate) {
+            let size = startSize;
+            while (size > minSize) {
+                ctx.font = fontTemplate.replace('{size}', size);
+                if (ctx.measureText(text).width <= maxWidth) break;
+                size -= 2;
+            }
+            ctx.font = fontTemplate.replace('{size}', size);
+            return size;
+        }
+
+        function drawPolaroidBackdrop(ctx, W, H, theme) {
+            ctx.fillStyle = theme.backdropBg;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.save();
+            if (theme.backdropPattern === 'gingham') {
+                const step = 72;
+                ctx.fillStyle = theme.dotA;
+                for (let x = 0; x < W; x += step * 2) {
+                    ctx.fillRect(x, 0, step, H);
+                }
+                ctx.fillStyle = theme.dotB;
+                for (let y = 0; y < H; y += step * 2) {
+                    ctx.fillRect(0, y, W, step);
+                }
+            } else if (theme.backdropPattern === 'stars') {
+                for (let y = 30; y < H; y += 84) {
+                    for (let x = 28; x < W; x += 92) {
+                        const jitterX = ((y * 7) % 29) - 14;
+                        const jitterY = ((x * 5) % 23) - 11;
+                        const big = ((x + y) % 3 === 0);
+                        if (big) {
+                            drawSparkle(ctx, x + jitterX, y + jitterY, 7, theme.dotA);
+                        } else {
+                            ctx.fillStyle = theme.dotB;
+                            ctx.beginPath();
+                            ctx.arc(x + jitterX, y + jitterY, 2.5, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+            } else {
+                for (let y = 26; y < H; y += 64) {
+                    for (let x = ((Math.floor(y / 64) % 2) * 32) + 22; x < W; x += 64) {
+                        ctx.fillStyle = ((x + y) % 128 < 64) ? theme.dotA : theme.dotB;
+                        ctx.beginPath();
+                        ctx.arc(x, y, ((x * 3 + y) % 5 === 0) ? 7 : 4.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+            ctx.restore();
+        }
+
+        function drawWashiTape(ctx, cx, cy, w, h, angleDeg, theme) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((angleDeg * Math.PI) / 180);
+            ctx.globalAlpha = 0.9;
+            ctx.shadowColor = 'rgba(0,0,0,0.14)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 3;
+
+            const hw = w / 2;
+            const hh = h / 2;
+            const teeth = 5;
+            const step = h / teeth;
+
+            ctx.beginPath();
+            ctx.moveTo(-hw, -hh);
+            ctx.lineTo(hw, -hh);
+            for (let i = 0; i < teeth; i++) {
+                ctx.lineTo(hw + (i % 2 === 0 ? 5 : -4), -hh + (i + 0.5) * step);
+                ctx.lineTo(hw, -hh + (i + 1) * step);
+            }
+            ctx.lineTo(-hw, hh);
+            for (let i = teeth; i > 0; i--) {
+                ctx.lineTo(-hw - (i % 2 === 0 ? 5 : -4), -hh + (i - 0.5) * step);
+                ctx.lineTo(-hw, -hh + (i - 1) * step);
+            }
+            ctx.closePath();
+
+            ctx.fillStyle = theme.tapeBg;
+            ctx.fill();
+
+            ctx.save();
+            ctx.clip();
+            ctx.strokeStyle = theme.tapeStripe;
+            ctx.lineWidth = 10;
+            for (let x = -hw - h; x < hw + h; x += 26) {
+                ctx.beginPath();
+                ctx.moveTo(x, -hh - 10);
+                ctx.lineTo(x + 22, hh + 10);
+                ctx.stroke();
+            }
+            ctx.restore();
+            ctx.restore();
+        }
+
+        function drawPhotoCorner(ctx, x, y, size, corner, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            if (corner === 'tr') ctx.rotate(Math.PI / 2);
+            else if (corner === 'br') ctx.rotate(Math.PI);
+            else if (corner === 'bl') ctx.rotate(-Math.PI / 2);
+
+            ctx.shadowColor = 'rgba(0,0,0,0.16)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+            ctx.beginPath();
+            ctx.moveTo(-6, -6);
+            ctx.lineTo(size, -6);
+            ctx.lineTo(-6, size);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = 'rgba(255,255,255,0.52)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(4, size * 0.62);
+            ctx.lineTo(size * 0.62, 4);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawSparkle(ctx, cx, cy, r, color) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.quadraticCurveTo(0, 0, r, 0);
+            ctx.quadraticCurveTo(0, 0, 0, r);
+            ctx.quadraticCurveTo(0, 0, -r, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -r);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawCheeseBadgeOnCanvas(ctx, svgImg, layout, theme, hasPhoto, decor) {
+            const { W, photoX, photoY, photoW, photoH } = layout;
+            if (hasPhoto) {
+                const cx = photoX + photoW - 72;
+                const cy = photoY + photoH - 36;
+                const rad = 76;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                if (decor) ctx.rotate((6 * Math.PI) / 180);
+
+                // Ombra esterna adesivo fustellato
+                ctx.shadowColor = 'rgba(28, 25, 23, 0.22)';
+                ctx.shadowBlur = 22;
+                ctx.shadowOffsetY = 8;
+                ctx.beginPath();
+                ctx.arc(0, 0, rad, 0, Math.PI * 2);
+                ctx.fillStyle = theme.stickerBorder;
+                ctx.fill();
+
+                ctx.shadowColor = 'transparent';
+                ctx.beginPath();
+                ctx.arc(0, 0, rad - 8, 0, Math.PI * 2);
+                ctx.fillStyle = theme.stickerBg;
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = theme.stickerRing;
+                ctx.stroke();
+
+                ctx.drawImage(svgImg, -60, -39, 120, 78);
+                ctx.restore();
+
+                if (decor) {
+                    drawSparkle(ctx, cx - rad - 8, cy - 30, 12, theme.sparkle);
+                    drawSparkle(ctx, cx + 12, cy - rad - 10, 9, theme.sparkle);
+                }
+            } else {
+                const maxDrawW = Math.min(440, photoW * 0.56);
+                const maxDrawH = maxDrawW * (130 / 200);
+                ctx.drawImage(svgImg, W / 2 - maxDrawW / 2, photoY + (photoH - maxDrawH) / 2 - 22, maxDrawW, maxDrawH);
+            }
         }
 
         function renderPolaroidCanvas() {
@@ -1591,184 +2360,373 @@
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
 
-            const W = 1080;
-            const H = 1350;
+            const renderSeq = ++polaroidRenderSeq;
             const c = state.matchedCheese || CHEESES[0];
+            const theme = POLAROID_THEMES[state.polaroidTheme] || POLAROID_THEMES.crema;
             const verdictKey = state.selectedVerdict || c.verdict;
             const vCfg = VERDICTS[verdictKey] || VERDICTS["tastes as"];
             const verdictText = getVerdictLabel(verdictKey);
             const personLabel = (state.personName || '').trim() || 'Questo Amico';
+            const decor = state.polaroidDecor;
+            const layout = computePolaroidPhotoLayout();
+            const { W, photoX, photoY, photoW, photoH, formatLabel } = layout;
 
-            // 1. Sfondo caldo Polaroid
-            ctx.fillStyle = '#FDF8EC';
-            ctx.fillRect(0, 0, W, H);
+            // Misura preliminare del blocco caratteristiche per calcolare l'altezza esatta della Polaroid
+            const boxX = 92;
+            const boxW = W - 184;
+            const textMaxW = boxW - 68;
 
-            // Cornice interna bianca stile Polaroid
+            ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+            const persLines = measureWrappedLines(ctx, `“${c.personality}”`, textMaxW, 3);
+            ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+            const tasteLines = measureWrappedLines(ctx, `👅 Gusto: ${c.taste}`, textMaxW, 2);
+            const aromaLines = measureWrappedLines(ctx, `👃 Profumo: ${c.aroma}`, textMaxW, 2);
+
+            const chinStart = photoY + photoH;
+            const nameY = chinStart + 92;
+            const pillY = nameY + 32;
+            const pillH = 66;
+            const cheeseY = pillY + pillH + 74;
+            const originY = cheeseY + 46;
+            const boxY = originY + 36;
+            const persStartY = boxY + 72;
+            const divY = persStartY + persLines.length * 32 + 4;
+            const tasteStartY = divY + 32;
+            const aromaStartY = tasteStartY + tasteLines.length * 28 + 6;
+            const boxH = (aromaStartY + (aromaLines.length - 1) * 28 + 26) - boxY;
+            const footerY = boxY + boxH + 54;
+            const cardX = 46;
+            const cardY = 46;
+            const cardW = W - 92;
+            const cardH = (footerY + 34) - cardY;
+            const H = Math.round(cardY + cardH + 46);
+
+            // Imposta dimensioni canvas solo quando variano (evita flicker durante il trascinamento)
+            if (canvas.width !== W || canvas.height !== H) {
+                canvas.width = W;
+                canvas.height = H;
+            }
+
+            const sizeLabelEl = document.getElementById('polaroid-size-label');
+            if (sizeLabelEl) {
+                sizeLabelEl.textContent = `Alta risoluzione: ${W}×${H} px • Formato ${formatLabel}`;
+            }
+
+            // 1. Sfondo decorativo Polaroid
+            drawPolaroidBackdrop(ctx, W, H, theme);
+
+            // 2. Card bianca stile stampa istantanea con ombra morbida
             ctx.save();
-            ctx.shadowColor = 'rgba(41, 37, 36, 0.12)';
-            ctx.shadowBlur = 32;
-            ctx.shadowOffsetY = 12;
-            roundRectPath(ctx, 44, 44, W - 88, H - 88, 42);
-            ctx.fillStyle = '#FFFFFF';
+            ctx.shadowColor = theme === POLAROID_THEMES.notte ? 'rgba(0, 0, 0, 0.42)' : 'rgba(41, 37, 36, 0.16)';
+            ctx.shadowBlur = 38;
+            ctx.shadowOffsetY = 14;
+            roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
+            ctx.fillStyle = theme.cardBg;
             ctx.fill();
             ctx.restore();
 
             ctx.lineWidth = 3;
-            ctx.strokeStyle = '#FDE68A';
-            roundRectPath(ctx, 44, 44, W - 88, H - 88, 42);
+            ctx.strokeStyle = theme.cardBorder;
+            roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
             ctx.stroke();
 
-            // 2. Intestazione discreta in alto
-            ctx.fillStyle = '#9E3E26';
-            ctx.font = '800 28px "Plus Jakarta Sans", sans-serif';
+            // 3. Intestazione discreta in alto
+            ctx.fillStyle = theme.headerText;
+            ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('🧀  CASEUS MATCH  •  CHE FORMAGGIO SEI?', W / 2, 102);
+            ctx.fillText(`🧀  CASEUS MATCH  •  N° ${String(c.id).padStart(3, '0')} / ${CHEESES.length}`, W / 2, 118);
 
-            // 3. Riquadro Foto (900x520)
-            const photoX = 90;
-            const photoY = 132;
-            const photoW = 900;
-            const photoH = 520;
+            // 4. Riquadro Foto adattato alla forma della foto
+            let drawW = photoW, drawH = photoH, slackX = 0, slackY = 0;
 
             ctx.save();
-            roundRectPath(ctx, photoX, photoY, photoW, photoH, 30);
+            roundRectPath(ctx, photoX, photoY, photoW, photoH, 24);
             ctx.clip();
 
             if (state.uploadedImage) {
                 const img = state.uploadedImage;
-                const scale = Math.max(photoW / img.width, photoH / img.height);
-                const drawW = img.width * scale;
-                const drawH = img.height * scale;
-                const offsetX = photoX + (photoW - drawW) / 2;
-                const offsetY = photoY + (photoH - drawH) / 2;
-                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+                if (state.polaroidFit === 'contain') {
+                    ctx.fillStyle = theme.photoFallbackBg;
+                    ctx.fillRect(photoX, photoY, photoW, photoH);
+
+                    if (typeof ctx.filter === 'string') {
+                        ctx.save();
+                        try {
+                            ctx.filter = 'blur(26px) brightness(0.94) saturate(1.1)';
+                            const bgScale = Math.max(photoW / img.width, photoH / img.height) * 1.12;
+                            const bgW = img.width * bgScale;
+                            const bgH = img.height * bgScale;
+                            ctx.drawImage(img, photoX + (photoW - bgW) / 2, photoY + (photoH - bgH) / 2, bgW, bgH);
+                        } catch (_) {}
+                        ctx.restore();
+                        ctx.fillStyle = 'rgba(255, 253, 247, 0.24)';
+                        ctx.fillRect(photoX, photoY, photoW, photoH);
+                    }
+
+                    const fitScale = Math.min((photoW - 30) / img.width, (photoH - 30) / img.height);
+                    drawW = img.width * fitScale;
+                    drawH = img.height * fitScale;
+                    const drawX = photoX + (photoW - drawW) / 2;
+                    const drawY = photoY + (photoH - drawH) / 2;
+
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                    ctx.shadowBlur = 22;
+                    ctx.shadowOffsetY = 6;
+                    roundRectPath(ctx, drawX, drawY, drawW, drawH, 14);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fill();
+                    ctx.restore();
+
+                    ctx.save();
+                    roundRectPath(ctx, drawX, drawY, drawW, drawH, 14);
+                    ctx.clip();
+                    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+                    ctx.restore();
+
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+                    roundRectPath(ctx, drawX, drawY, drawW, drawH, 14);
+                    ctx.stroke();
+                } else {
+                    const scale = Math.max(photoW / img.width, photoH / img.height);
+                    drawW = img.width * scale;
+                    drawH = img.height * scale;
+                    slackX = Math.max(0, drawW - photoW);
+                    slackY = Math.max(0, drawH - photoH);
+                    const offsetX = photoX - slackX * state.polaroidPosX;
+                    const offsetY = photoY - slackY * state.polaroidPosY;
+                    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+                }
             } else {
                 const grad = ctx.createLinearGradient(photoX, photoY, photoX + photoW, photoY + photoH);
-                grad.addColorStop(0, '#FEF9C3');
-                grad.addColorStop(1, '#FDE68A');
+                grad.addColorStop(0, theme.photoFallbackA);
+                grad.addColorStop(1, theme.photoFallbackB);
                 ctx.fillStyle = grad;
                 ctx.fillRect(photoX, photoY, photoW, photoH);
 
-                ctx.fillStyle = '#92400E';
-                ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
+                // Sottile raggiera morbida dietro il formaggio
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+                ctx.beginPath();
+                ctx.arc(W / 2, photoY + photoH / 2 - 20, Math.min(photoW, photoH) * 0.38, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = theme.photoFallbackText;
+                ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Carica una foto per personalizzare la Polaroid', W / 2, photoY + photoH - 48);
+                ctx.fillText('Carica una foto per personalizzare la Polaroid', W / 2, photoY + photoH - 46);
             }
             ctx.restore();
 
-            // Bordo foto
+            polaroidLastMetrics = {
+                photoX, photoY, photoW, photoH, drawW, drawH, slackX, slackY,
+                canDrag: Boolean(state.uploadedImage && state.polaroidFit === 'cover' && (slackX > 2 || slackY > 2))
+            };
+
+            // Cornice netta del riquadro foto
             ctx.lineWidth = 4;
-            ctx.strokeStyle = '#F59E0B';
-            roundRectPath(ctx, photoX, photoY, photoW, photoH, 30);
+            ctx.strokeStyle = theme.photoBorder;
+            roundRectPath(ctx, photoX, photoY, photoW, photoH, 24);
             ctx.stroke();
 
-            // 4. Nome della Persona
-            ctx.fillStyle = '#1C1917';
-            ctx.font = '800 62px "Fraunces", Georgia, serif';
+            // 5. Decorazioni Polaroid (nastro washi, angolini vintage, timbro)
+            if (decor) {
+                drawWashiTape(ctx, W / 2, cardY - 4, 246, 46, -2.2, theme);
+                drawPhotoCorner(ctx, photoX, photoY, 54, 'tr', theme.cornerColor);
+                drawPhotoCorner(ctx, photoX, photoY + photoH, 54, 'bl', theme.cornerColor);
+
+                // Timbro in alto a sinistra sulla foto
+                const stampText = state.view === 'result'
+                    ? `★ MATCH ${state.matchPercent}%`
+                    : `✦ DOC • N° ${String(c.id).padStart(3, '0')}`;
+                ctx.save();
+                ctx.translate(photoX + 114, photoY + 42);
+                ctx.rotate((-5 * Math.PI) / 180);
+                ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
+                const sw = Math.max(178, ctx.measureText(stampText).width + 38);
+                ctx.shadowColor = 'rgba(0,0,0,0.22)';
+                ctx.shadowBlur = 12;
+                ctx.shadowOffsetY = 4;
+                roundRectPath(ctx, -sw / 2, -23, sw, 46, 23);
+                ctx.fillStyle = theme.stampBg;
+                ctx.fill();
+                ctx.shadowColor = 'transparent';
+                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                ctx.lineWidth = 2;
+                roundRectPath(ctx, -sw / 2 + 4, -19, sw - 8, 38, 19);
+                ctx.stroke();
+                ctx.fillStyle = theme.stampText;
+                ctx.textAlign = 'center';
+                ctx.fillText(stampText, 0, 7);
+                ctx.restore();
+            }
+
+            // 6. Nome della Persona (dimensione adattiva se molto lungo)
+            ctx.fillStyle = theme.nameText;
             ctx.textAlign = 'center';
-            ctx.fillText(personLabel, W / 2, 738, 860);
+            getFittedFontSize(ctx, personLabel, 840, 62, 40, '800 {size}px "Fraunces", Georgia, serif');
+            ctx.fillText(personLabel, W / 2, nameY);
 
-            // 5. Pillola frase ironica (es. "puzza come" / "smells as")
+            // 7. Pillola frase ironica (leggermente inclinata con scintille se decor ON)
             const pillLabel = `${vCfg.emoji}  ${verdictText}`;
-            ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
-            const pillW = Math.min(720, Math.max(290, ctx.measureText(pillLabel).width + 88));
-            const pillH = 66;
-            const pillX = (W - pillW) / 2;
-            const pillY = 768;
+            ctx.font = '800 33px "Plus Jakarta Sans", sans-serif';
+            const pillW = Math.min(720, Math.max(290, ctx.measureText(pillLabel).width + 92));
+            const pillCx = W / 2;
+            const pillCy = pillY + pillH / 2;
 
-            roundRectPath(ctx, pillX, pillY, pillW, pillH, 33);
+            ctx.save();
+            ctx.translate(pillCx, pillCy);
+            if (decor) ctx.rotate((-1.4 * Math.PI) / 180);
+            ctx.shadowColor = 'rgba(0,0,0,0.14)';
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetY = 5;
+            roundRectPath(ctx, -pillW / 2, -pillH / 2, pillW, pillH, 33);
             ctx.fillStyle = vCfg.hexBg;
             ctx.fill();
-
+            ctx.shadowColor = 'transparent';
             ctx.fillStyle = vCfg.hexText;
             ctx.textAlign = 'center';
-            ctx.fillText(pillLabel, W / 2, pillY + 45);
+            ctx.fillText(pillLabel, 0, 12);
+            ctx.restore();
 
-            // 6. Nome del Formaggio + Origine con bandierina
-            ctx.fillStyle = '#7D2F1C';
-            ctx.font = '800 58px "Fraunces", Georgia, serif';
-            ctx.fillText(c.name, W / 2, 908, 880);
+            if (decor) {
+                drawSparkle(ctx, pillCx - pillW / 2 - 28, pillCy - 4, 13, theme.sparkle);
+                drawSparkle(ctx, pillCx + pillW / 2 + 28, pillCy + 4, 13, theme.sparkle);
+            }
 
-            ctx.fillStyle = '#78716C';
-            ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText(`${formatOrigin(c.origin)}  •  ${c.milk}`, W / 2, 952, 880);
+            // 8. Nome del Formaggio + Origine con bandierina
+            ctx.fillStyle = theme.titleText;
+            ctx.textAlign = 'center';
+            getFittedFontSize(ctx, c.name, 860, 56, 36, '800 {size}px "Fraunces", Georgia, serif');
+            ctx.fillText(c.name, W / 2, cheeseY);
 
-            // 7. Riquadro Sunto Caratteristiche (Profilo + Gusto + Profumo)
-            const boxX = 90;
-            const boxY = 986;
-            const boxW = 900;
-            const boxH = 248;
+            ctx.fillStyle = theme.metaText;
+            ctx.font = '700 25px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(`${formatOrigin(c.origin)}  •  ${c.milk}`, W / 2, originY, 860);
 
-            roundRectPath(ctx, boxX, boxY, boxW, boxH, 26);
-            ctx.fillStyle = '#FFFBEB';
+            // 9. Scheda Sunto Caratteristiche (altezza dinamica su misura!)
+            roundRectPath(ctx, boxX, boxY, boxW, boxH, 24);
+            ctx.fillStyle = theme.noteBg;
             ctx.fill();
+            ctx.save();
+            ctx.setLineDash([8, 6]);
             ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#FDE68A';
+            ctx.strokeStyle = theme.noteBorder;
+            roundRectPath(ctx, boxX, boxY, boxW, boxH, 24);
             ctx.stroke();
+            ctx.restore();
 
             ctx.textAlign = 'left';
-            ctx.fillStyle = '#292524';
-            ctx.font = '600 25px "Plus Jakarta Sans", sans-serif';
-            const nextY = wrapCanvasText(ctx, `“${c.personality}”`, boxX + 34, boxY + 46, boxW - 68, 34, 3);
+            ctx.fillStyle = theme.noteLabel;
+            ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('✦  PROFILO & NOTE CASEARIE', boxX + 34, boxY + 38);
 
-            // Linea divisoria sottile
-            const divY = Math.max(nextY + 10, boxY + 136);
+            ctx.fillStyle = theme.noteText;
+            ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+            persLines.forEach((line, idx) => {
+                ctx.fillText(line, boxX + 34, persStartY + idx * 32);
+            });
+
             ctx.beginPath();
             ctx.moveTo(boxX + 34, divY);
             ctx.lineTo(boxX + boxW - 34, divY);
-            ctx.strokeStyle = '#FDE68A';
+            ctx.strokeStyle = theme.divider;
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            ctx.fillStyle = '#57534E';
-            ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-            wrapCanvasText(ctx, `👅 Gusto: ${c.taste}`, boxX + 34, divY + 34, boxW - 68, 28, 1);
-            wrapCanvasText(ctx, `👃 Profumo: ${c.aroma}`, boxX + 34, divY + 72, boxW - 68, 28, 1);
+            ctx.fillStyle = theme.noteSub;
+            ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+            tasteLines.forEach((line, idx) => {
+                ctx.fillText(line, boxX + 34, tasteStartY + idx * 28);
+            });
+            aromaLines.forEach((line, idx) => {
+                ctx.fillText(line, boxX + 34, aromaStartY + idx * 28);
+            });
 
-            // 8. Footer Polaroid
+            // 10. Footer Polaroid
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#A8A29E';
-            ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText('Caseus Match  •  Un’idea di Nicola Cavani e Diletta Tavoni', W / 2, 1280);
+            ctx.fillStyle = theme.footerText;
+            ctx.font = '600 21px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Caseus Match  •  Un’idea di Nicola Cavani e Diletta Tavoni', W / 2, footerY);
 
-            // 9. Badge circolare con l'illustrazione SVG del formaggio sovrapposto all'angolo foto
-            const svgString = renderCheeseSVG(c, "");
-            const svgBlob = new Blob(
-                [svgString.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="130" ')],
-                { type: 'image/svg+xml;charset=utf-8' }
-            );
-            const url = URL.createObjectURL(svgBlob);
-            const svgImg = new Image();
-            svgImg.onload = () => {
-                // Disegna il badge solo se il canvas è ancora nel DOM
+            // 11. Adesivo SVG del formaggio (disegno immediato se in cache, zero flicker)
+            const cachedSvg = getCheeseSvgImage(c, loadedImg => {
+                if (renderSeq !== polaroidRenderSeq) return;
                 const activeCanvas = document.getElementById('share-canvas');
-                if (activeCanvas) {
-                    const c2 = activeCanvas.getContext('2d');
-                    if (state.uploadedImage) {
-                        // Badge circolare nell'angolo in basso a destra della foto
-                        const cx = photoX + photoW - 92;
-                        const cy = photoY + photoH - 76;
-                        c2.save();
-                        c2.shadowColor = 'rgba(0,0,0,0.18)';
-                        c2.shadowBlur = 18;
-                        c2.beginPath();
-                        c2.arc(cx, cy, 74, 0, Math.PI * 2);
-                        c2.fillStyle = '#FFFDF7';
-                        c2.fill();
-                        c2.lineWidth = 4;
-                        c2.strokeStyle = '#F59E0B';
-                        c2.stroke();
-                        c2.restore();
-                        c2.drawImage(svgImg, cx - 64, cy - 42, 128, 84);
-                    } else {
-                        // Illustrazione grande al centro del box foto se non c'è foto caricata
-                        c2.drawImage(svgImg, W / 2 - 200, photoY + 92, 400, 260);
-                    }
+                if (!activeCanvas) return;
+                drawCheeseBadgeOnCanvas(activeCanvas.getContext('2d'), loadedImg, layout, theme, Boolean(state.uploadedImage), decor);
+            });
+            if (cachedSvg) {
+                drawCheeseBadgeOnCanvas(ctx, cachedSvg, layout, theme, Boolean(state.uploadedImage), decor);
+            }
+        }
+
+        function bindPolaroidCanvasDrag() {
+            const canvas = document.getElementById('share-canvas');
+            if (!canvas || canvas.dataset.dragBound === '1') return;
+            canvas.dataset.dragBound = '1';
+
+            let dragging = false;
+            let startX = 0, startY = 0;
+            let startPosX = 0.5, startPosY = 0.5;
+
+            const startDrag = (clientX, clientY) => {
+                if (!polaroidLastMetrics || !polaroidLastMetrics.canDrag) return false;
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const cx = (clientX - rect.left) * scaleX;
+                const cy = (clientY - rect.top) * scaleY;
+                const m = polaroidLastMetrics;
+                if (cx >= m.photoX && cx <= m.photoX + m.photoW && cy >= m.photoY && cy <= m.photoY + m.photoH) {
+                    dragging = true;
+                    startX = clientX;
+                    startY = clientY;
+                    startPosX = state.polaroidPosX;
+                    startPosY = state.polaroidPosY;
+                    return true;
                 }
-                URL.revokeObjectURL(url);
+                return false;
             };
-            svgImg.onerror = () => URL.revokeObjectURL(url);
-            svgImg.src = url;
+
+            const moveDrag = (clientX, clientY) => {
+                if (!dragging || !polaroidLastMetrics) return;
+                const rect = canvas.getBoundingClientRect();
+                const dx = (clientX - startX) * (canvas.width / rect.width);
+                const dy = (clientY - startY) * (canvas.height / rect.height);
+                const m = polaroidLastMetrics;
+                if (m.slackX > 2) {
+                    state.polaroidPosX = Math.max(0, Math.min(1, startPosX - dx / m.slackX));
+                }
+                if (m.slackY > 2) {
+                    state.polaroidPosY = Math.max(0, Math.min(1, startPosY - dy / m.slackY));
+                }
+                renderPolaroidCanvas();
+            };
+
+            const endDrag = () => {
+                dragging = false;
+            };
+
+            canvas.addEventListener('mousedown', e => {
+                if (startDrag(e.clientX, e.clientY)) e.preventDefault();
+            });
+            window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+
+            canvas.addEventListener('touchstart', e => {
+                if (e.touches.length === 1 && startDrag(e.touches[0].clientX, e.touches[0].clientY)) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            canvas.addEventListener('touchmove', e => {
+                if (dragging && e.touches.length === 1) {
+                    e.preventDefault();
+                    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            window.addEventListener('touchend', endDrag);
+            window.addEventListener('touchcancel', endDrag);
         }
 
         function downloadCard() {
@@ -1826,6 +2784,11 @@
 
         // Avvio iniziale dell'app
         render();
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                if (document.getElementById('share-canvas')) renderPolaroidCanvas();
+            });
+        }
     </script>
 </body>
 </html>
