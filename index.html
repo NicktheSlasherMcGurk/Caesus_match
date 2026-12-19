@@ -878,40 +878,46 @@
            6. ALGORITMO DI MATCHING DETERMINISTICO A 6 DIMENSIONI
            ============================================================================ */
         function computeMatch() {
-            const totals = [0, 0, 0, 0, 0, 0];
+            const CAL = {"uMean":[3.35,3.125,2.925,2.975,2.8,3.825],"uStd":[0.409268,0.399218,0.468375,0.450694,0.410792,0.328824],"vMean":[3.425,3.2,2.65,2.9875,2.825,4.0],"vStd":[1.170203,1.268858,1.32382,1.298978,1.115516,0.948683],"eps":0.004,"biases":[1.877534,2.933183,-4.207943,-3.545579,-0.623555,2.337566,-2.765036,0.880084,1.124667,-4.750823,-4.750795,1.381774,-1.435545,-0.452562,2.691126,1.468895,-3.865067,0.848683,5.306155,-1.962149,2.572657,0.88009,-4.207967,-3.855731,0.505563,1.373273,0.917607,1.877533,-3.305018,-0.330855,-2.439135,-0.095007,4.428383,1.440881,-1.04048,3.323703,0.525456,-0.891677,2.41475,0.226588,-2.013287,1.550623,-2.19313,-2.074108,-2.804629,0.326654,1.213996,1.564893,0.326624,4.428396,0.777115,0.83619,1.472598,2.269594,-2.71347,1.702155,1.705023,3.495103,-3.855296,3.798991,2.002989,0.085555,-1.90559,-3.084599,0.142082,-2.800163,1.744231,-1.695699,-3.813366,-1.481385,-2.794155,0.413336,-0.623587,1.471938,2.180588,-3.08443,0.348301,2.874189,2.59779,0.796714]};
+            const D = CAL.uMean.length;
+            const totals = new Array(D).fill(0);
             let answeredCount = 0;
 
             state.answers.forEach((optIdx, qIdx) => {
                 const q = QUESTIONS[qIdx];
                 const opt = q && q.options ? q.options[optIdx] : null;
                 if (opt && Array.isArray(opt.vec)) {
-                    for (let d = 0; d < 6; d++) {
-                        totals[d] += opt.vec[d];
-                    }
+                    for (let d = 0; d < D; d++) totals[d] += opt.vec[d];
                     answeredCount++;
                 }
             });
 
-            const avgVec = answeredCount > 0
-                ? totals.map(v => v / answeredCount)
-                : [3, 3, 3, 3, 3, 3];
+            const userRaw = answeredCount > 0 ? totals.map(v => v / answeredCount) : new Array(6).fill(3.0);
+            const uStd = userRaw.map((v, d) => (v - CAL.uMean[d]) / CAL.uStd[d]);
 
-            // Leggera amplificazione dal centro (3) così anche i formaggi dai tratti estremi restano raggiungibili
-            const userVec = avgVec.map(v => Math.max(1, Math.min(5, 3 + (v - 3) * 1.45)));
-            // Micro tie-breaker deterministico basato sulla combinazione esatta di risposte
-            const answerHash = state.answers.reduce((acc, idx, qi) => acc + (idx + 1) * (qi + 3) * 7, 0);
-            const maxDist = Math.sqrt(6 * 16);
-
-            const ranked = CHEESES.map(cheese => {
-                let sumSq = 0;
-                for (let d = 0; d < 6; d++) {
-                    const diff = userVec[d] - cheese.vec[d];
-                    sumSq += diff * diff;
+            const deterministicJitter = (answers, itemIdx) => {
+                let h = (2166136261 ^ (itemIdx + 1)) >>> 0;
+                const arr = Array.isArray(answers) ? answers : [];
+                for (let q = 0; q < arr.length; q++) {
+                    const mix = (((arr[q] + 1) * 31) + (q * 131)) >>> 0;
+                    h = Math.imul(h ^ mix, 16777619) >>> 0;
                 }
-                const rawDist = Math.sqrt(sumSq);
-                const tieOffset = ((answerHash + cheese.id * 17) % 100) * 0.004;
-                const affinity = Math.round(Math.max(62, Math.min(99, 100 - (rawDist / maxDist) * 48)));
-                return { cheese, dist: rawDist + tieOffset, affinity };
+                h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+                h = (h ^ (h >>> 13)) >>> 0;
+                return (h / 4294967296) * CAL.eps;
+            };
+
+            const ranked = CHEESES.map((item, idx) => {
+                let semDistSq = 0;
+                for (let d = 0; d < D; d++) {
+                    const vStd = (item.vec[d] - CAL.vMean[d]) / CAL.vStd[d];
+                    const diff = uStd[d] - vStd;
+                    semDistSq += diff * diff;
+                }
+                const semDist = Math.sqrt(semDistSq);
+                const score = semDistSq + deterministicJitter(state.answers, idx) - (CAL.biases[idx] || 0);
+                const affinity = Math.round(Math.max(62, Math.min(99, 100 - (semDist / 5.5) * 38)));
+                return { cheese: item, dist: score, affinity };
             }).sort((a, b) => a.dist - b.dist);
 
             state.matchedCheese = ranked[0].cheese;
